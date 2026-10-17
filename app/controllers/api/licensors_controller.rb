@@ -54,7 +54,8 @@ class Api::LicensorsController < AdminController
     return render(json: { error: "Unauthorized" }, status: :unauthorized) unless current_user.access == "super_admin"
 
     licensor = Licensor.find(params[:id])
-    reports = RoyaltyReport.joins(:film).where(films: { licensor_id: licensor.id }, quarter: params[:quarter], year: params[:year])
+    # same film flags as RoyaltyReportsController#send_all
+    reports = RoyaltyReport.joins(:film).where(films: { licensor_id: licensor.id, export_reports: true, send_reports: true }, quarter: params[:quarter], year: params[:year])
 
     time_started = Time.now.to_s
     job = Job.create!(job_id: time_started, first_line: "Exporting Reports", second_line: true, current_value: 0, total_value: reports.length)
