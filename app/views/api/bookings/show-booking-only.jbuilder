@@ -43,6 +43,8 @@ json.booking do
   json.noMaterials @booking.no_materials
   json.shippingNotes @booking.shipping_notes
   json.trackingNumber @booking.tracking_number
+  json.posterSent @booking.poster_sent ? @booking.poster_sent.strftime("%-m/%-d/%Y") : ''
+  json.posterTrackingNumber @booking.poster_tracking_number
   json.delivered @booking.delivered
   json.houseExpense dollarify(number_with_precision(@booking.house_expense, precision: 2, delimiter: ','))
   json.notes @booking.notes

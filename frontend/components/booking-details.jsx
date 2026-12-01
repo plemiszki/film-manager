@@ -661,6 +661,18 @@ export default class BookingDetails extends React.Component {
                 property: "shippingNotes",
               })}
             </div>
+            <div className="row">
+              {Details.renderField.bind(this)({
+                columnWidth: 3,
+                entity: "booking",
+                property: "posterSent",
+              })}
+              {Details.renderField.bind(this)({
+                columnWidth: 3,
+                entity: "booking",
+                property: "posterTrackingNumber",
+              })}
+            </div>
             <hr />
             <p className="section-header">Box Office</p>
             <div className="row">

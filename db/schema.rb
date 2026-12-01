@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_03_135228) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_010126) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -155,6 +155,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_03_135228) do
     t.boolean "use_stripe", default: false
     t.integer "user_id"
     t.integer "venue_id", null: false
+    t.date "poster_sent"
+    t.string "poster_tracking_number", default: ""
     t.index ["booker_id"], name: "index_bookings_on_booker_id"
     t.index ["film_id"], name: "index_bookings_on_film_id"
     t.index ["format_id"], name: "index_bookings_on_format_id"

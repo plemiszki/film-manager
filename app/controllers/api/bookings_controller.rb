@@ -264,6 +264,8 @@ class Api::BookingsController < AdminController
       :shipping_country,
       :materials_sent,
       :tracking_number,
+      :poster_sent,
+      :poster_tracking_number,
       :shipping_notes,
       :box_office,
       :box_office_received,

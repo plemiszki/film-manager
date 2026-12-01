@@ -30,6 +30,8 @@ FactoryBot.define do
     terms { '50%' }
     materials_sent { Date.today - 1.week }
     tracking_number { '123456789' }
+    poster_sent { Date.today - 3.days }
+    poster_tracking_number { '555666777' }
     shipping_notes { 'some shipping notes' }
     box_office { 1000 }
 

@@ -56,6 +56,8 @@ describe 'booking_details', type: :feature do
     expect(find('textarea[data-field="notes"]').value).to eq('some notes')
     expect(find('input[data-field="materialsSent"]').value).to eq((Date.today - 1.week).strftime('%-m/%-d/%Y'))
     expect(find('input[data-field="trackingNumber"]').value).to eq('123456789')
+    expect(find('input[data-field="posterSent"]').value).to eq((Date.today - 3.days).strftime('%-m/%-d/%Y'))
+    expect(find('input[data-field="posterTrackingNumber"]').value).to eq('555666777')
     expect(find('input[data-field="shippingNotes"]').value).to eq('some shipping notes')
     expect(find('input[data-field="boxOffice"]').value).to eq('$1,000.00')
   end
@@ -98,6 +100,8 @@ describe 'booking_details', type: :feature do
       notes: 'more notes!',
       materials_sent: (Date.today - 2.weeks).strftime('%-m/%-d/%Y'),
       tracking_number: '987654321',
+      poster_sent: (Date.today - 1.day).strftime('%-m/%-d/%Y'),
+      poster_tracking_number: '111222333',
       shipping_notes: 'new shipping notes',
       box_office: '2000',
       exclude_from_bo_requests: { value: true, type: :switch }
@@ -118,6 +122,7 @@ describe 'booking_details', type: :feature do
         shipping_fee: 15,
         deduction: 25,
         materials_sent: Date.today - 2.weeks,
+        poster_sent: Date.today - 1.day,
         box_office: 2000
       },
       component_data: {

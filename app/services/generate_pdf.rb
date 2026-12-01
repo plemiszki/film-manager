@@ -51,8 +51,8 @@ class GeneratePdf
     browser = Ferrum::Browser.new(**BROWSER_OPTIONS)
     page = browser.create_page
     page.content = font_styles + @html
-    # print only once every font has loaded
-    page.evaluate_async('document.fonts.ready.then(() => arguments[0](true))', BROWSER_OPTIONS[:timeout])
+    # print only once every font has loaded (Ferrum's evaluate awaits the promise)
+    page.evaluate('document.fonts.ready.then(() => true)', timeout: BROWSER_OPTIONS[:timeout])
     page.pdf(path: @path, **PDF_OPTIONS)
     @path
   ensure

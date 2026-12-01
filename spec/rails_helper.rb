@@ -8,6 +8,7 @@ require 'rspec/rails'
 require 'support/factory_bot'
 require 'clearance/rspec'
 require 'rack/handler/puma'
+require 'support/capybara_chrome_reset'
 
 Capybara.register_server :puma do |app, port, host|
   Rack::Handler::Puma.run(app, Host: host, Port: port, Threads: "0:1")
