@@ -144,4 +144,23 @@ describe 'bookings_index', type: :feature do
     expect(page).to have_content('Exporting Bookings')
   end
 
+  it 'filters bookings by poster sent' do
+    create(:future_booking, poster_sent: nil)
+    create(:past_booking, film_id: 2, venue_id: 2)
+    visit bookings_path(as: $admin_user)
+    wait_for_spinner
+    search_index({ poster_sent: { label: 'No', type: :select } })
+    wait_for_spinner
+    within('#bookings-index', match: :first) do
+      expect(page).to have_content 'Wilby Wonderful'
+      expect(page).to have_no_content 'Another Film'
+    end
+    search_index({ poster_sent: { label: 'Yes', type: :select } })
+    wait_for_spinner
+    within('#bookings-index', match: :first) do
+      expect(page).to have_content 'Another Film'
+      expect(page).to have_no_content 'Wilby Wonderful'
+    end
+  end
+
 end

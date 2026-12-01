@@ -200,12 +200,14 @@ class Api::BookingsController < AdminController
   private
 
   def get_bookings
-    if params[:search_criteria] && params[:search_criteria][:materials_sent]
-      if params[:search_criteria][:materials_sent][:value] == "f"
-        params[:search_criteria][:materials_sent][:value] = nil
+    # yes/no filters on date columns: "no" means the date is empty, "yes" means it's set
+    %i[materials_sent poster_sent].each do |field|
+      next unless params[:search_criteria] && params[:search_criteria][field]
+      if params[:search_criteria][field][:value] == "f"
+        params[:search_criteria][field][:value] = nil
       else
-        params[:search_criteria][:materials_sent].delete(:value)
-        params[:search_criteria][:materials_sent][:not] = nil
+        params[:search_criteria][field].delete(:value)
+        params[:search_criteria][field][:not] = nil
       end
     end
     @bookings = perform_search(
