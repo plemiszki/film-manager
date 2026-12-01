@@ -32,6 +32,7 @@ describe 'bookings_index', type: :feature do
       expect(page).to have_content 'Film at Lincoln Center'
       expect(page).to have_content 'Another Film'
       expect(page).to have_content 'New York Film Festival'
+      expect(page).to have_content 'Poster Sent'
     end
   end
 

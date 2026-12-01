@@ -13,6 +13,7 @@ json.bookings @bookings do |booking|
   json.format booking.format.name
   json.invoiceNumbers booking.invoices.pluck(:number).join(', ')
   json.materialsSent booking.materials_sent ? 'Yes' : 'No'
+  json.posterSent booking.poster_sent ? 'Yes' : 'No'
   json.boxOfficeReceived booking.box_office_received || booking.weekly_box_offices.length > 0 ? 'Yes' : 'No'
   json.totalGross @calculations[booking.id][:valid] ? dollarify(number_with_precision(@calculations[booking.id][:total_gross], precision: 2, delimiter: ',')) : '(Invalid)'
   json.ourShare @calculations[booking.id][:valid] ? dollarify(number_with_precision(@calculations[booking.id][:our_share], precision: 2, delimiter: ',')) : '(Invalid)'

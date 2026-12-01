@@ -1371,6 +1371,7 @@ document.addEventListener("DOMContentLoaded", () => {
           width: 162,
         },
         { name: "materialsSent", width: 125 },
+        { name: "posterSent", width: 125 },
         { name: "boxOfficeReceived", header: "BO Received", width: 125 },
         { name: "totalGross", orderByDisabled: true, width: 125 },
         { name: "ourShare", orderByDisabled: true, width: 125 },
