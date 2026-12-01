@@ -191,7 +191,7 @@ export default class FilmsIndex extends Component {
   }
 
   render() {
-    const { filmType, advanced } = this.props;
+    const { filmType } = this.props;
     const { searchText, spinner, filterActive } = this.state;
     var filteredFilms = Index.filterSearchText({
       entities: this.state[this.state.filterActive ? "filteredFilms" : "films"],
@@ -242,7 +242,7 @@ export default class FilmsIndex extends Component {
                 }}
               />
             )}
-            {FM.user.hasAdminAccess && !advanced && (
+            {FM.user.hasAdminAccess && (
               <Button
                 float
                 square

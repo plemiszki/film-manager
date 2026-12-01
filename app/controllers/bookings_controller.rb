@@ -9,8 +9,4 @@ class BookingsController < AdminController
     render 'show', formats: [:html], handlers: [:erb]
   end
 
-  def advanced
-    render "advanced.html.erb"
-  end
-
 end

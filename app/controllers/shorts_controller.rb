@@ -4,8 +4,4 @@ class ShortsController < AdminController
     render 'index', formats: [:html], handlers: [:erb]
   end
 
-  def advanced
-    render 'advanced.html.erb'
-  end
-
 end

@@ -9,8 +9,4 @@ class FilmsController < AdminController
     render 'show', formats: [:html], handlers: [:erb]
   end
 
-  def advanced
-    render 'advanced', formats: [:html], handlers: [:erb]
-  end
-
 end
