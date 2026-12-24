@@ -1,7 +1,16 @@
 Rails.application.routes.draw do
 
-  # require 'sidekiq/web'
-  # mount Sidekiq::Web => '/sidekiq'
+  require "sidekiq/web"
+
+  # Sidekiq dashboard: super admins only (it can delete and retry jobs)
+  constraints Clearance::Constraints::SignedIn.new { |user| user.super_admin? } do
+    mount Sidekiq::Web => "/sidekiq"
+  end
+
+  # signed-out visitors get the usual sign-in page, like the rest of the admin area
+  constraints Clearance::Constraints::SignedOut.new do
+    get "/sidekiq(/*path)", to: redirect("/sign_in", status: 302) # not 301, which browsers cache
+  end
 
   root to: "films#index"
   resources :films, only: [:index, :show]
