@@ -43,6 +43,13 @@ const NewRightsModalStyles = {
   },
 };
 
+// match the sidebar's link names
+const HEADINGS = {
+  Feature: "Feature Films",
+  Short: "Short Films",
+  "TV Series": "TV Series",
+};
+
 export default class FilmsIndex extends Component {
   constructor(props) {
     super(props);
@@ -202,7 +209,7 @@ export default class FilmsIndex extends Component {
       <>
         <div className="handy-component">
           <div>
-            <h1>{filmType === "TV Series" ? "TV Series" : `${filmType}s`}</h1>
+            <h1>{HEADINGS[filmType]}</h1>
             {filmType !== "TV Series" && (
               <Button
                 float

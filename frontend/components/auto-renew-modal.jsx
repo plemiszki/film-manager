@@ -1,19 +1,15 @@
 import React, { Component } from "react";
-import {
-  Common,
-  sendRequest,
-  Button,
-  Spinner,
-  GrayedOut,
-} from "handy-components";
+import { sendRequest, Button, Spinner, GrayedOut } from "handy-components";
 import Modal from "react-modal";
 
-export default class CurrentUserDropDown extends Component {
+// The list of films due for auto-renewal, with buttons to renew them. The layout
+// opens it from the "Renewals" menu item, and shows an icon there while films are
+// due (onFilmsChange). Films are loaded on mount for users with auto-renew approval.
+export default class AutoRenewModal extends Component {
   constructor(props) {
     super(props);
     this.state = {
       autoRenewFilms: [],
-      autoRenewModalOpen: false,
       autoRenewModalPage: 1,
     };
   }
@@ -21,19 +17,32 @@ export default class CurrentUserDropDown extends Component {
   componentDidMount() {
     const { hasAutoRenewApproval } = this.props;
     if (hasAutoRenewApproval) {
-      sendRequest("/api/films/auto_renew").then((response) => {
-        const { films } = response;
-        this.setState({
-          autoRenewFilms: films,
-        });
-      });
+      this.fetchFilms();
     }
   }
 
-  clickIcon() {
-    const { autoRenewModalOpen } = this.state;
-    this.setState({
-      autoRenewModalOpen: !autoRenewModalOpen,
+  componentDidUpdate(prevProps, prevState) {
+    // let the layout know, for the icon next to its "Renewals" menu item
+    const { onFilmsChange } = this.props;
+    if (
+      onFilmsChange &&
+      this.state.autoRenewFilms !== prevState.autoRenewFilms
+    ) {
+      onFilmsChange(this.state.autoRenewFilms);
+    }
+    // refresh the list each time the modal opens
+    if (this.props.modalOpen && !prevProps.modalOpen) {
+      this.setState({ autoRenewModalPage: 1 });
+      this.fetchFilms();
+    }
+  }
+
+  fetchFilms() {
+    sendRequest("/api/films/auto_renew").then((response) => {
+      const { films } = response;
+      this.setState({
+        autoRenewFilms: films,
+      });
     });
   }
 
@@ -80,37 +89,8 @@ export default class CurrentUserDropDown extends Component {
   }
 
   render() {
-    const { autoRenewFilms } = this.state;
-    return (
-      <>
-        <div className="current-user-dropdown">
-          {!!autoRenewFilms.length && (
-            <div className="icon" onClick={this.clickIcon.bind(this)}></div>
-          )}
-          {this.renderModal()}
-        </div>
-        <style jsx>{`
-          .current-user-dropdown {
-            position: absolute; /* top-right corner of the sidebar */
-            top: 12px;
-            right: 12px;
-          }
-          .icon {
-            display: block;
-            background: url(${Images.attention});
-            width: 32px;
-            height: 32px;
-            background-size: cover;
-            cursor: pointer;
-          }
-        `}</style>
-      </>
-    );
-  }
-
-  renderModal() {
-    const { autoRenewFilms, autoRenewModalOpen, spinner, autoRenewModalPage } =
-      this.state;
+    const { modalOpen, onCloseModal } = this.props;
+    const { autoRenewFilms, spinner, autoRenewModalPage } = this.state;
 
     let modalStyles = {
       overlay: {
@@ -138,11 +118,14 @@ export default class CurrentUserDropDown extends Component {
     return (
       <>
         <Modal
-          isOpen={autoRenewModalOpen}
-          onRequestClose={Common.closeModals.bind(this)}
+          isOpen={modalOpen}
+          onRequestClose={onCloseModal}
           contentLabel="Modal"
           style={modalStyles}
         >
+          {autoRenewFilms.length === 0 && (
+            <p className="none-due">No films are due for renewal.</p>
+          )}
           <table className="auto-renew-films">
             <thead>
               <tr>
@@ -180,19 +163,21 @@ export default class CurrentUserDropDown extends Component {
               })}
             </tbody>
           </table>
-          <Button
-            text="Renew All"
-            onClick={() => {
-              this.clickRenewAll();
-            }}
-            style={{
-              display: "block",
-              position: "absolute",
-              width: 175,
-              left: "calc(50% - 87.5px)",
-              bottom: 20,
-            }}
-          />
+          {autoRenewFilms.length > 0 && (
+            <Button
+              text="Renew All"
+              onClick={() => {
+                this.clickRenewAll();
+              }}
+              style={{
+                display: "block",
+                position: "absolute",
+                width: 175,
+                left: "calc(50% - 87.5px)",
+                bottom: 20,
+              }}
+            />
+          )}
           {autoRenewFilms.slice(startIndex).length > 10 && (
             <a
               className="next-page page-nav"
@@ -236,6 +221,11 @@ export default class CurrentUserDropDown extends Component {
           }
           td {
             padding-top: 8px;
+          }
+          .none-due {
+            font-size: 14px;
+            text-align: center;
+            margin-top: 30px;
           }
           a.page-nav {
             display: block;

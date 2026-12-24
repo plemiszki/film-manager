@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width">
     <meta class="app-info" data-env="<%= Rails.env %>" data-record-missing="<%= @record_missing ? 'true' : 'false' %>">
     <% if current_user %>
-      <meta class="current-user" data-has-auto-renew-approval="<%= current_user.has_auto_renew_approval %>">
+      <meta class="current-user" data-has-auto-renew-approval="<%= current_user.has_auto_renew_approval %>" data-name="<%= current_user.name %>">
     <% end %>
     <%= vite_client_tag %>
     <%= vite_react_refresh_tag %>

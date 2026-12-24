@@ -21,7 +21,7 @@ describe 'films_index', type: :feature do
 
   it 'displays all feature films' do
     visit films_path(as: $admin_user)
-    expect(page).to have_content 'Features'
+    expect(page).to have_selector('h1', text: 'Feature Films')
     expect(page).to have_content 'Wilby Wonderful'
   end
 
@@ -52,7 +52,7 @@ describe 'films_index', type: :feature do
 
   it 'displays all short films' do
     visit shorts_path(as: $admin_user)
-    expect(page).to have_content 'Shorts'
+    expect(page).to have_selector('h1', text: 'Short Films')
     expect(page).to have_content '12 Years'
   end
 

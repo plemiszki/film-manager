@@ -51,7 +51,6 @@ export default class DvdReports extends React.Component {
   }
 
   componentDidMount() {
-    $("#admin-right-column-content").css("padding", "30px 20px");
     this.fetchReportData();
   }
 

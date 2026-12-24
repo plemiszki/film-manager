@@ -24,26 +24,17 @@ describe 'auto_renew', type: :feature do
     )
   end
 
-  it 'does not display the icon for users without approval' do
-    visit films_path(as: create(:user, email: 'peter@filmmovement.com'))
-    expect(page).not_to have_selector('.icon')
-  end
-
-  it 'displays the icon for users with approval' do
-    visit films_path(as: $admin_user)
-    expect(page).to have_selector('.icon')
-  end
 
   it 'displays the film titles in the modal' do
     visit films_path(as: $admin_user)
-    find('.icon').click
+    within('#admin-sidebar') { click_link 'Renewals' }
     expect(find('table.auto-renew-films')).to have_content('Test 1')
     expect(find('table.auto-renew-films')).to have_content('Test 2')
   end
 
   it 'renews a film' do
     visit films_path(as: $admin_user)
-    find('.icon').click
+    within('#admin-sidebar') { click_link 'Renewals' }
     within('table.auto-renew-films') do
       find('a', text: 'Renew', match: :first).click
     end
@@ -55,13 +46,55 @@ describe 'auto_renew', type: :feature do
 
   it 'renews all films' do
     visit films_path(as: $admin_user)
-    find('.icon').click
+    within('#admin-sidebar') { click_link 'Renewals' }
     find('a', text: 'Renew All').click
     wait_for_spinner
     expect(find('table.auto-renew-films')).not_to have_content('Test 1')
     expect(@film.reload.end_date).to eq(Date.today - 90.days + 2.years)
     expect(find('table.auto-renew-films')).not_to have_content('Test 2')
     expect(@film_2.reload.end_date).to eq(Date.today - 90.days + 1.year)
+  end
+
+  it 'hides the Renewals menu item from users without approval' do
+    visit films_path(as: create(:user, email: 'peter@filmmovement.com'))
+    wait_for_spinner
+    expect(page).to have_no_link('Renewals')
+  end
+
+  it 'opens the modal from the Renewals menu item' do
+    visit films_path(as: $admin_user)
+    wait_for_spinner
+    within('#admin-sidebar') { click_link 'Renewals' }
+    expect(find('table.auto-renew-films')).to have_content('Test 1')
+    expect(find('table.auto-renew-films')).to have_content('Test 2')
+  end
+
+  it 'shows an icon next to the Renewals menu item when films are due' do
+    visit films_path(as: $admin_user)
+    wait_for_spinner
+    expect(page).to have_selector('#admin-sidebar a', text: 'Renewals')
+    expect(page).to have_selector('#admin-sidebar .films-due')
+  end
+
+  it 'removes the Renewals icon once all films are renewed' do
+    visit films_path(as: $admin_user)
+    wait_for_spinner
+    expect(page).to have_selector('#admin-sidebar .films-due')
+    within('#admin-sidebar') { click_link 'Renewals' }
+    find('a', text: 'Renew All').click
+    wait_for_spinner
+    expect(page).to have_content('No films are due for renewal.')
+    expect(page).to have_no_selector('#admin-sidebar .films-due')
+  end
+
+  it 'says so in the modal when no films are due for renewal' do
+    Film.update_all(auto_renew: false)
+    visit films_path(as: $admin_user)
+    wait_for_spinner
+    expect(page).to have_no_selector('#admin-sidebar .films-due')
+    within('#admin-sidebar') { click_link 'Renewals' }
+    expect(page).to have_content('No films are due for renewal.')
+    expect(page).to have_no_link('Renew All')
   end
 
 end

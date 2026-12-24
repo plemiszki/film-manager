@@ -18,7 +18,60 @@ describe 'navigation', type: :feature do
     wait_for_spinner
     expect(page.evaluate_script('window.__noReload')).to be true
     expect(page).to have_selector('#admin-sidebar a.highlight', text: 'Bookings')
-    expect(page).to have_no_selector('#admin-sidebar a.highlight', text: 'Films')
+    expect(page).to have_no_selector('#admin-sidebar a.highlight', text: 'Feature Films')
+  end
+
+  it "doesn't keep the DVD reports page's narrower padding on the next page" do
+    create_dvd_types
+    create(:film)
+    create(:dvd, pre_book_date: Date.today, retail_date: Date.today)
+    create(:dvd_customer, name: 'AEC', include_in_title_report: true, per_unit: nil, discount: 0.6, nickname: 'aec')
+    padding = "getComputedStyle(document.getElementById('admin-right-column-content')).padding"
+    visit dvd_reports_path(as: $admin_user)
+    expect(page).to have_selector('#dvd-reports')
+    expect(page.evaluate_script(padding)).to eq '30px 20px'
+    wait_for_spinner
+    within('#admin-sidebar') { click_link 'Bookers' }
+    expect(page).to have_selector('#bookers-index')
+    expect(page.evaluate_script(padding)).to eq '20px 40px 40px'
+    wait_for_spinner
+  end
+
+  it 'highlights Feature Films at the root URL' do
+    visit root_path(as: $admin_user)
+    expect(page).to have_selector('#films-index')
+    expect(page).to have_selector('#admin-sidebar a.highlight', text: 'Feature Films')
+    wait_for_spinner
+  end
+
+  it 'condenses and expands the menu, and remembers it' do
+    visit films_path(as: $admin_user)
+    wait_for_spinner
+    find('button[title="Condense menu"]').click
+    expect(page).to have_no_link('Bookings')
+    expect(page).to have_no_selector('#admin-sidebar-user')
+    expect(page).to have_selector('button[title="Expand menu"]')
+    visit bookers_path
+    wait_for_spinner
+    expect(page).to have_no_link('Bookings')
+    find('button[title="Expand menu"]').click
+    expect(page).to have_link('Bookings')
+    expect(page).to have_selector('#admin-sidebar-user')
+  end
+
+  it 'shows the signed-in user at the bottom of the sidebar' do
+    visit films_path(as: $admin_user)
+    expect(page).to have_selector('#admin-sidebar-user', text: $admin_user.name)
+    wait_for_spinner
+  end
+
+  it 'logs out from the icon in the user box' do
+    visit films_path(as: $admin_user)
+    wait_for_spinner
+    find('#admin-sidebar-user a[title="Log out"]').click
+    expect(page).to have_current_path('/sign_in')
+    visit films_path
+    expect(page).to have_content 'Please sign in to continue.'
   end
 
   it 'shows the record again after going back to a details page' do

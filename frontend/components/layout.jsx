@@ -1,111 +1,395 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
+import AccountTreeIcon from "@mui/icons-material/AccountTreeOutlined";
+import AssignmentIcon from "@mui/icons-material/AssignmentOutlined";
+import AutorenewIcon from "@mui/icons-material/AutorenewOutlined";
+import BarChartIcon from "@mui/icons-material/BarChartOutlined";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonthOutlined";
+import CampaignIcon from "@mui/icons-material/CampaignOutlined";
+import CardGiftcardIcon from "@mui/icons-material/CardGiftcardOutlined";
+import CheckroomIcon from "@mui/icons-material/CheckroomOutlined";
+import EmailIcon from "@mui/icons-material/EmailOutlined";
+import EventAvailableIcon from "@mui/icons-material/EventAvailableOutlined";
+import GroupIcon from "@mui/icons-material/GroupOutlined";
+import FourKIcon from "@mui/icons-material/FourKOutlined";
+import HandshakeIcon from "@mui/icons-material/HandshakeOutlined";
+import LabelIcon from "@mui/icons-material/LabelOutlined";
+import LocalShippingIcon from "@mui/icons-material/LocalShippingOutlined";
+import LocationOnIcon from "@mui/icons-material/LocationOnOutlined";
+import MovieIcon from "@mui/icons-material/MovieOutlined";
+import OndemandVideoIcon from "@mui/icons-material/OndemandVideoOutlined";
+import PersonIcon from "@mui/icons-material/PersonOutlined";
+import PaymentsIcon from "@mui/icons-material/PaymentsOutlined";
+import ReceiptLongIcon from "@mui/icons-material/ReceiptLongOutlined";
+import RequestQuoteIcon from "@mui/icons-material/RequestQuoteOutlined";
+import SchoolIcon from "@mui/icons-material/SchoolOutlined";
+import SettingsIcon from "@mui/icons-material/SettingsOutlined";
+import SwapHorizIcon from "@mui/icons-material/SwapHorizOutlined";
+import TagIcon from "@mui/icons-material/TagOutlined";
+import TvIcon from "@mui/icons-material/TvOutlined";
+import VideocamIcon from "@mui/icons-material/VideocamOutlined";
+import WarehouseIcon from "@mui/icons-material/WarehouseOutlined";
+import KeyboardDoubleArrowLeftIcon from "@mui/icons-material/KeyboardDoubleArrowLeft";
+import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
+import LogoutIcon from "@mui/icons-material/Logout";
+import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
 import FM from "../common.jsx";
-import CurrentUserDropDown from "./current-user-dropdown.jsx";
+import AutoRenewModal from "./auto-renew-modal.jsx";
 
-const MAIN_LINKS = [
-  ["/films", "Films"],
-  ["/shorts", "Shorts"],
-  ["/tv_series", "TV Series"],
-  ["/licensors", "Licensors"],
-  ["/calendar", "Calendar"],
-  ["/venues", "Venues"],
-  ["/bookings", "Bookings"],
-  ["/virtual_bookings", "Virtual Bookings"],
-  ["/institutions", "Edu Institutions"],
-  ["/institution_orders", "Edu Orders"],
-  ["/bookers", "Bookers"],
-  ["/in_theaters", "In Theaters"],
-  ["/dvd_customers", "DVD Customers"],
-  ["/shipping_addresses", "DVD Ship Addresses"],
-  ["/purchase_orders", "DVD POs"],
-  ["/returns", "DVD Returns"],
-  ["/credit_memos", "Credit Memos"],
-  ["/dvd_reports", "DVD Reports"],
-  ["/invoices", "Invoices"],
-  ["/sublicensors", "Sublicensors"],
-  ["/giftboxes", "Gift Boxes"],
-  ["/merchandise_items", "Merchandise"],
-  ["/users", "Users"],
-];
-
-const SUPER_ADMIN_LINKS = [
-  ["/royalty_reports", "Royalties"],
-  ["/emails", "Emails"],
-  ["/royalty_reports/codes", "GL Codes"],
-];
-
-const SidebarLink = ({ to, children, reloadDocument }) => (
-  <li>
-    <NavLink
-      to={to}
-      end
-      reloadDocument={reloadDocument}
-      className={({ isActive }) => (isActive ? "highlight" : undefined)}
-    >
-      {children}
-    </NavLink>
-  </li>
+// the truck faces right; mirrored, it's going out (POs) rather than coming back (returns)
+const LocalShippingLeftIcon = ({ sx, ...props }) => (
+  <LocalShippingIcon {...props} sx={{ ...sx, transform: "scaleX(-1)" }} />
 );
 
+const TOP_LINKS = [
+  ["/films", "Feature Films", MovieIcon],
+  ["/shorts", "Short Films", VideocamIcon],
+  ["/tv_series", "TV Series", TvIcon],
+  ["/calendar", "Calendar", CalendarMonthIcon],
+];
+
+// after a divider; the "Renewals" menu item goes after these
+const LINKS_BEFORE_RENEWALS = [["/licensors", "Licensors", HandshakeIcon]];
+
+const MAIN_LINKS = [
+  ["/venues", "Venues", LocationOnIcon],
+  ["/bookings", "Bookings", EventAvailableIcon],
+  ["/virtual_bookings", "Virtual Bookings", OndemandVideoIcon],
+  ["/institutions", "Edu Institutions", SchoolIcon],
+  ["/institution_orders", "Edu Orders", AssignmentIcon],
+  ["/bookers", "Bookers", PersonIcon],
+  ["/in_theaters", "In Theaters", CampaignIcon],
+];
+
+// after a divider
+const DVD_LINKS = [
+  ["/dvd_customers", "DVD Customers", FourKIcon],
+  ["/shipping_addresses", "DVD Ship Addresses", WarehouseIcon],
+  ["/purchase_orders", "DVD POs", LocalShippingLeftIcon],
+  ["/returns", "DVD Returns", LocalShippingIcon],
+  ["/dvd_reports", "DVD Reports", BarChartIcon],
+];
+
+// between dividers
+const INVOICE_LINKS = [
+  ["/invoices", "Invoices", ReceiptLongIcon],
+  ["/credit_memos", "Credit Memos", RequestQuoteIcon],
+];
+
+// after a divider
+const OTHER_LINKS = [
+  ["/giftboxes", "Gift Boxes", CardGiftcardIcon],
+  ["/merchandise_items", "Merchandise", CheckroomIcon],
+  ["/users", "Users", GroupIcon],
+];
+
+// after "Renewals"
+const LINKS_AFTER_RENEWALS = [
+  ["/sublicensors", "Sublicensors", AccountTreeIcon],
+];
+const SUPER_ADMIN_LINKS_AFTER_RENEWALS = [
+  ["/royalty_reports", "Royalties", PaymentsIcon],
+  ["/royalty_reports/codes", "GL Codes", TagIcon],
+];
+
+// after the other links
+const SUPER_ADMIN_LINKS = [["/emails", "Emails", EmailIcon]];
+
+// the root URL shows the films list, so its menu link counts as current there too
+const ALSO_CURRENT_AT = { "/films": "/" };
+
+// the icon to the left of each menu item
+const NavIcon = ({ icon: Icon }) => (
+  <Icon className="nav-icon" sx={{ fontSize: 18 }} />
+);
+
+const SidebarLink = ({ to, icon, children, reloadDocument }) => {
+  const { pathname } = useLocation();
+  return (
+    <li>
+      <NavLink
+        to={to}
+        end
+        reloadDocument={reloadDocument}
+        className={({ isActive }) =>
+          isActive || ALSO_CURRENT_AT[to] === pathname ? "highlight" : undefined
+        }
+      >
+        <NavIcon icon={icon} />
+        <span>{children}</span>
+      </NavLink>
+    </li>
+  );
+};
+
 const renderLinks = (links) =>
-  links.map(([to, text]) => (
-    <SidebarLink key={to} to={to}>
+  links.map(([to, text, icon]) => (
+    <SidebarLink key={to} to={to} icon={icon}>
       {text}
     </SidebarLink>
   ));
 
+// remembered across page loads
+const COLLAPSED_KEY = "sidebarCollapsed";
+
+// pages that need more width, so get less padding around them
+const COMPACT_PAGES = ["/dvd_reports"];
+
 // The admin page frame: the sidebar, plus the current page in the right column.
 export default function Layout() {
   const { pathname } = useLocation();
+  const mainColumn = useRef(null);
+  const compact = COMPACT_PAGES.includes(pathname);
+  const [renewalsOpen, setRenewalsOpen] = useState(false);
+  const [filmsDue, setFilmsDue] = useState(false);
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem(COLLAPSED_KEY) === "true",
+  );
+  const toggleCollapsed = () => {
+    localStorage.setItem(COLLAPSED_KEY, String(!collapsed));
+    setCollapsed(!collapsed);
+  };
+  const ToggleIcon = collapsed
+    ? KeyboardDoubleArrowRightIcon
+    : KeyboardDoubleArrowLeftIcon;
 
+  // the main column scrolls on its own, so reset it for each new page
   useEffect(() => {
-    window.scrollTo(0, 0);
+    mainColumn.current.scrollTop = 0;
   }, [pathname]);
 
-  const hasAutoRenewApproval =
-    document.querySelector("meta.current-user").dataset
-      .hasAutoRenewApproval === "true";
+  const currentUser = document.querySelector("meta.current-user").dataset;
+  const hasAutoRenewApproval = currentUser.hasAutoRenewApproval === "true";
 
   return (
     <div id="admin-framework">
-      <div id="admin-row" className="row">
-        <div id="admin-sidebar-background" className="col-xs-2"></div>
+      <div id="admin-row" className={collapsed ? "row collapsed" : "row"}>
         <div id="admin-sidebar" className="col-xs-2">
-          <div id="current-user-dropdown">
-            <CurrentUserDropDown hasAutoRenewApproval={hasAutoRenewApproval} />
-          </div>
+          <AutoRenewModal
+            hasAutoRenewApproval={hasAutoRenewApproval}
+            modalOpen={renewalsOpen}
+            onCloseModal={() => setRenewalsOpen(false)}
+            onFilmsChange={(films) => setFilmsDue(films.length > 0)}
+          />
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={toggleCollapsed}
+            title={collapsed ? "Expand menu" : "Condense menu"}
+            aria-label={collapsed ? "Expand menu" : "Condense menu"}
+          >
+            <ToggleIcon sx={{ fontSize: 20, display: "block" }} />
+          </button>
           <div id="admin-sidebar-body">
             <ul>
-              <SidebarLink to={`/users/${FM.user.id}`}>My profile</SidebarLink>
-              <li>
-                {/* jquery_ujs turns this into a DELETE request */}
-                <a rel="nofollow" data-method="delete" href="/sign_out">
-                  Log out
-                </a>
-              </li>
+              {renderLinks(TOP_LINKS)}
+              <hr />
+              {renderLinks(LINKS_BEFORE_RENEWALS)}
+              {hasAutoRenewApproval && (
+                <li>
+                  {/* not a page: opens the auto-renew modal */}
+                  <a
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setRenewalsOpen(true);
+                    }}
+                  >
+                    <NavIcon icon={AutorenewIcon} />
+                    <span>
+                      Renewals
+                      {filmsDue && (
+                        <NotificationsActiveIcon
+                          className="films-due"
+                          titleAccess="Films are due for renewal"
+                          color="error"
+                          sx={{
+                            fontSize: 16,
+                            marginLeft: "6px",
+                            verticalAlign: "-3px",
+                          }}
+                        />
+                      )}
+                    </span>
+                  </a>
+                </li>
+              )}
+              {renderLinks(LINKS_AFTER_RENEWALS)}
+              {FM.user.hasSuperAdminAccess &&
+                renderLinks(SUPER_ADMIN_LINKS_AFTER_RENEWALS)}
               <hr />
               {renderLinks(MAIN_LINKS)}
+              <hr />
+              {renderLinks(DVD_LINKS)}
+              <hr />
+              {renderLinks(INVOICE_LINKS)}
+              <hr />
+              {renderLinks(OTHER_LINKS)}
               {FM.user.hasSuperAdminAccess && renderLinks(SUPER_ADMIN_LINKS)}
               <hr />
               {/* a server-rendered page, so load it from the server */}
-              <SidebarLink to="/convert" reloadDocument>
+              <SidebarLink to="/convert" icon={SwapHorizIcon} reloadDocument>
                 Convert Digital Sales
               </SidebarLink>
-              <SidebarLink to="/aliases">Aliases</SidebarLink>
+              <SidebarLink to="/aliases" icon={LabelIcon}>
+                Aliases
+              </SidebarLink>
               <hr />
-              <SidebarLink to="/settings">Settings</SidebarLink>
+              <SidebarLink to="/settings" icon={SettingsIcon}>
+                Settings
+              </SidebarLink>
             </ul>
           </div>
+          <div id="admin-sidebar-user">
+            <span className="user-name" title={currentUser.name}>
+              {currentUser.name}
+            </span>
+            {/* jquery_ujs turns this into a DELETE request */}
+            <a
+              className="log-out"
+              rel="nofollow"
+              data-method="delete"
+              href="/sign_out"
+              title="Log out"
+            >
+              <LogoutIcon sx={{ fontSize: 18, display: "block" }} />
+            </a>
+          </div>
         </div>
-        <div id="admin-right-column" className="col-xs-10">
-          <div id="admin-right-column-content">
+        <div id="admin-right-column" className="col-xs-10" ref={mainColumn}>
+          <div
+            id="admin-right-column-content"
+            className={compact ? "compact" : undefined}
+          >
             {/* keyed by path so each navigation mounts the page fresh: the
                 handy-components read their ids from the URL when they mount */}
             <Outlet key={pathname} />
           </div>
         </div>
       </div>
+      <style jsx>{`
+        #admin-framework {
+          --sidebar-border: 1px solid rgba(0, 0, 0, 0.12);
+          height: 100%;
+        }
+        #admin-row {
+          margin: 0;
+          height: 100%;
+        }
+
+        /* The sidebar and the main column scroll independently: each is the
+           height of the window, so the page itself never scrolls. */
+        #admin-sidebar,
+        #admin-right-column {
+          height: 100vh;
+        }
+
+        /* links on top, scrolling if they don't fit; the signed-in user below */
+        #admin-sidebar {
+          display: flex;
+          flex-direction: column;
+          padding: 0;
+          background-color: white;
+          border-right: var(--sidebar-border);
+        }
+
+        /* condense/expand: fixed in the sidebar's top-right corner (it doesn't
+           scroll with the links) */
+        .sidebar-toggle {
+          position: absolute;
+          top: 12px;
+          right: 12px;
+          z-index: 1;
+          padding: 2px;
+          border: none;
+          border-radius: 4px;
+          background: transparent;
+          color: rgba(0, 0, 0, 0.9);
+          cursor: pointer;
+        }
+        .sidebar-toggle:hover {
+          background: rgba(0, 0, 0, 0.06);
+        }
+
+        /* condensed: a narrow strip with only the expand button */
+        #admin-row.collapsed #admin-sidebar {
+          width: 48px;
+        }
+        #admin-row.collapsed #admin-right-column {
+          width: calc(100% - 48px);
+        }
+        #admin-row.collapsed #admin-sidebar-body,
+        #admin-row.collapsed #admin-sidebar-user {
+          display: none;
+        }
+        #admin-sidebar-body {
+          flex: 1;
+          overflow-y: auto;
+          padding: 16px;
+        }
+        /* the <li>s and <a>s come from SidebarLink and NavLink, which styled-jsx
+           doesn't scope to this component, hence :global */
+        #admin-sidebar-body :global(li) {
+          font-family: "TeachableSans-Regular", sans-serif;
+          font-size: 13px;
+          color: rgba(0, 0, 0, 0.9);
+        }
+        /* icon, then the text */
+        #admin-sidebar-body :global(li a) {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+        #admin-sidebar-body :global(li:not(:last-of-type)) {
+          margin-bottom: 30px;
+        }
+        #admin-sidebar-body :global(li .highlight) {
+          color: var(--highlight-color);
+          cursor: default;
+          font-family: "TeachableSans-Bold", sans-serif;
+        }
+        hr {
+          margin-top: -10px;
+          margin-bottom: 20px;
+        }
+        #admin-sidebar-user {
+          flex-shrink: 0;
+          padding: 16px;
+          border-top: var(--sidebar-border);
+          font-family: "TeachableSans-SemiBold";
+          font-size: 13px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .user-name {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .log-out {
+          flex-shrink: 0;
+          color: rgba(
+            0,
+            0,
+            0,
+            0.9
+          ); /* same as the menu items and their icons */
+        }
+
+        #admin-right-column {
+          padding: 0;
+          overflow-y: auto;
+        }
+        #admin-right-column-content {
+          padding: 20px 40px 40px;
+        }
+        #admin-right-column-content.compact {
+          padding: 30px 20px;
+        }
+      `}</style>
     </div>
   );
 }
