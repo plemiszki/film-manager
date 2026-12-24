@@ -65,6 +65,7 @@ Rails.application.routes.draw do
   end
   get '/dvd_reports' => 'app#index'
   get '/in_theaters' => 'app#index'
+  get '/renewals' => 'app#index'
   get '/calendar' => 'calendar#show' # public: no sign-in needed
   resource :setting, path: 'settings', only: [:show], controller: :app
   # ----------------------------------

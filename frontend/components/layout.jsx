@@ -33,8 +33,8 @@ import KeyboardDoubleArrowLeftIcon from "@mui/icons-material/KeyboardDoubleArrow
 import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
 import LogoutIcon from "@mui/icons-material/Logout";
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive";
+import { sendRequest } from "handy-components";
 import FM from "../common.jsx";
-import AutoRenewModal from "./auto-renew-modal.jsx";
 
 // the truck faces right; mirrored, it's going out (POs) rather than coming back (returns)
 const LocalShippingLeftIcon = ({ sx, ...props }) => (
@@ -140,7 +140,6 @@ export default function Layout() {
   const { pathname } = useLocation();
   const mainColumn = useRef(null);
   const compact = COMPACT_PAGES.includes(pathname);
-  const [renewalsOpen, setRenewalsOpen] = useState(false);
   const [filmsDue, setFilmsDue] = useState(false);
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(COLLAPSED_KEY) === "true",
@@ -161,16 +160,19 @@ export default function Layout() {
   const currentUser = document.querySelector("meta.current-user").dataset;
   const hasAutoRenewApproval = currentUser.hasAutoRenewApproval === "true";
 
+  // for the icon next to "Renewals"; the Renewals page updates it after renewing
+  useEffect(() => {
+    if (hasAutoRenewApproval) {
+      sendRequest("/api/films/auto_renew").then((response) => {
+        setFilmsDue(response.films.length > 0);
+      });
+    }
+  }, [hasAutoRenewApproval]);
+
   return (
     <div id="admin-framework">
       <div id="admin-row" className={collapsed ? "row collapsed" : "row"}>
         <div id="admin-sidebar" className="col-xs-2">
-          <AutoRenewModal
-            hasAutoRenewApproval={hasAutoRenewApproval}
-            modalOpen={renewalsOpen}
-            onCloseModal={() => setRenewalsOpen(false)}
-            onFilmsChange={(films) => setFilmsDue(films.length > 0)}
-          />
           <div id="admin-sidebar-header">
             <span className="app-name">Film Movement</span>
             <button
@@ -189,33 +191,21 @@ export default function Layout() {
               <hr />
               {renderLinks(LINKS_BEFORE_RENEWALS)}
               {hasAutoRenewApproval && (
-                <li>
-                  {/* not a page: opens the auto-renew modal */}
-                  <a
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setRenewalsOpen(true);
-                    }}
-                  >
-                    <NavIcon icon={AutorenewIcon} />
-                    <span>
-                      Renewals
-                      {filmsDue && (
-                        <NotificationsActiveIcon
-                          className="films-due"
-                          titleAccess="Films are due for renewal"
-                          color="error"
-                          sx={{
-                            fontSize: 16,
-                            marginLeft: "6px",
-                            verticalAlign: "-3px",
-                          }}
-                        />
-                      )}
-                    </span>
-                  </a>
-                </li>
+                <SidebarLink to="/renewals" icon={AutorenewIcon}>
+                  Renewals
+                  {filmsDue && (
+                    <NotificationsActiveIcon
+                      className="films-due"
+                      titleAccess="Films are due for renewal"
+                      color="error"
+                      sx={{
+                        fontSize: 16,
+                        marginLeft: "6px",
+                        verticalAlign: "-3px",
+                      }}
+                    />
+                  )}
+                </SidebarLink>
               )}
               {renderLinks(LINKS_AFTER_RENEWALS)}
               {FM.user.hasSuperAdminAccess &&
@@ -266,7 +256,7 @@ export default function Layout() {
           >
             {/* keyed by path so each navigation mounts the page fresh: the
                 handy-components read their ids from the URL when they mount */}
-            <Outlet key={pathname} />
+            <Outlet key={pathname} context={{ setFilmsDue }} />
           </div>
         </div>
       </div>

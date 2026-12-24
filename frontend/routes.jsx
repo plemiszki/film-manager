@@ -10,6 +10,7 @@ import ServerRenderedPage from "./components/server-rendered-page.jsx";
 import UploadForm from "./components/upload-form.jsx";
 import ConvertDigitalSales from "./components/convert-digital-sales.jsx";
 import GlCodes from "./pages/gl-codes.jsx";
+import Renewals from "./components/renewals.jsx";
 
 // path: [mount ids, in page order]
 const INDEX_PAGES = {
@@ -192,6 +193,15 @@ const Mounts = ({ ids }) => ids.map((id) => <Mount key={id} id={id} />);
 const RequireSuperAdmin = ({ children }) =>
   FM.user.hasSuperAdminAccess ? children : <Navigate to="/" replace />;
 
+// Same check as the "Renewals" menu link. (The renewal API itself doesn't check it.)
+const RequireAutoRenewApproval = ({ children }) =>
+  document.querySelector("meta.current-user").dataset.hasAutoRenewApproval ===
+  "true" ? (
+    children
+  ) : (
+    <Navigate to="/" replace />
+  );
+
 const RoyaltyReportsPage = () => {
   const { search } = useLocation();
   const showJobs = !new URLSearchParams(search).has("no_jobs");
@@ -248,7 +258,11 @@ export default function AppRoutes() {
                 key={path}
                 path={path}
                 element={
-                  superAdmin ? <RequireSuperAdmin>{page}</RequireSuperAdmin> : page
+                  superAdmin ? (
+                    <RequireSuperAdmin>{page}</RequireSuperAdmin>
+                  ) : (
+                    page
+                  )
                 }
               />
             );
@@ -269,6 +283,14 @@ export default function AppRoutes() {
             <RequireSuperAdmin>
               <GlCodes />
             </RequireSuperAdmin>
+          }
+        />
+        <Route
+          path="/renewals"
+          element={
+            <RequireAutoRenewApproval>
+              <Renewals />
+            </RequireAutoRenewApproval>
           }
         />
         <Route

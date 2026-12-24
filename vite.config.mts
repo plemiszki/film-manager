@@ -9,7 +9,10 @@ export default defineConfig({
     react(),
     babel({
       include: /\.jsx(?:$|\?)/,
-      plugins: ['styled-jsx/babel'],
+      // Always emit CSS as an array of rules, as production does. styled-jsx picks its
+      // injection mode from the first style it sees, and handy-components' (prebuilt)
+      // styles are arrays, so dev-style strings would otherwise be rejected.
+      plugins: [['styled-jsx/babel', { optimizeForSpeed: true }]],
     }),
   ],
   resolve: {
