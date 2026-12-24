@@ -28,7 +28,7 @@ class ExportXmlMmc
 
     video_filename = film.xml_video_filename.presence || "filmmovement-#{title}_Movie-Full-mezz-#{language_code}.mov"
     trailer_filename = film.xml_trailer_filename.presence || "filmmovement-#{title}_Trailer.mov"
-    subtitles_filename = film.xml_subtitles_filename.presence || "filmmovement-FM_#{title}_Subtitle.scc"
+    subtitles_filename = film.xml_subtitles_filename.presence || "filmmovement-FM_#{title}_Subtitle.srt"
     captions_filename = film.xml_caption_filename.presence || "filmmovement-FM_#{title}_Caption.scc"
 
     file = File.open("#{job_folder}/#{filename}", 'w')

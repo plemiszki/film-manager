@@ -76,6 +76,10 @@ class CopyButton extends React.Component {
       <div className="col-xs-1" style={{ paddingTop: 38 }}>
         <IconButton
           disableRipple
+          sx={{
+            "&:hover": { backgroundColor: "rgba(0, 0, 0, 0.06)" },
+            "&:hover .MuiSvgIcon-root": { color: "rgba(0, 0, 0, 0.9)" },
+          }}
           onClick={() => {
             navigator.clipboard.writeText(textToCopy);
           }}

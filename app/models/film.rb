@@ -86,7 +86,7 @@ class Film < ActiveRecord::Base
   end
 
   def xml_subtitles_filename_default
-    "filmmovement-FM_#{title_amazon_export}_Subtitle.scc"
+    "filmmovement-FM_#{title_amazon_export}_Subtitle.srt"
   end
 
   def xml_captions_filename_default
