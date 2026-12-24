@@ -13,7 +13,10 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    dedupe: ['react', 'react-dom'],
+    // Use film-manager's copies even when handy-components is `npm link`ed, so there is
+    // one React and one react-modal (setAppElement is called on ours). Not change-case:
+    // handy-components needs v4, film-manager uses v5.
+    dedupe: ['react', 'react-dom', 'react-modal', 'styled-jsx', 'lodash'],
   },
   build: {
     sourcemap: true,
