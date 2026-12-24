@@ -359,8 +359,6 @@ GEM
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
       tsort
-    redis (6.1.1)
-      redis-client (= 0.31.0)
     redis-client (0.31.0)
       connection_pool
     regexp_parser (2.13.4)
@@ -517,7 +515,6 @@ DEPENDENCIES
   puma
   rails
   rails-controller-testing
-  redis
   roo
   roo-xls
   rspec-rails
