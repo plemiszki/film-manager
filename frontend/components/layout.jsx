@@ -171,15 +171,18 @@ export default function Layout() {
             onCloseModal={() => setRenewalsOpen(false)}
             onFilmsChange={(films) => setFilmsDue(films.length > 0)}
           />
-          <button
-            type="button"
-            className="sidebar-toggle"
-            onClick={toggleCollapsed}
-            title={collapsed ? "Expand menu" : "Condense menu"}
-            aria-label={collapsed ? "Expand menu" : "Condense menu"}
-          >
-            <ToggleIcon sx={{ fontSize: 20, display: "block" }} />
-          </button>
+          <div id="admin-sidebar-header">
+            <span className="app-name">Film Movement</span>
+            <button
+              type="button"
+              className="sidebar-toggle"
+              onClick={toggleCollapsed}
+              title={collapsed ? "Expand menu" : "Condense menu"}
+              aria-label={collapsed ? "Expand menu" : "Condense menu"}
+            >
+              <ToggleIcon sx={{ fontSize: 18, display: "block" }} />
+            </button>
+          </div>
           <div id="admin-sidebar-body">
             <ul>
               {renderLinks(TOP_LINKS)}
@@ -293,14 +296,31 @@ export default function Layout() {
           border-right: var(--sidebar-border);
         }
 
-        /* condense/expand: fixed in the sidebar's top-right corner (it doesn't
-           scroll with the links) */
+        /* the top box, mirroring the user box at the bottom: the app name, and
+           the condense/expand button */
+        #admin-sidebar-header {
+          flex-shrink: 0;
+          padding: 16px;
+          border-bottom: var(--sidebar-border);
+          font-family: "TeachableSans-SemiBold";
+          font-size: 13px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+        .app-name {
+          flex: 1;
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
         .sidebar-toggle {
-          position: absolute;
-          top: 12px;
-          right: 12px;
-          z-index: 1;
-          padding: 2px;
+          flex-shrink: 0;
+          /* the padding gives the hover background some room; the negative
+             margin keeps it from making the box taller than the user box */
+          padding: 3px;
+          margin: -3px;
           border: none;
           border-radius: 4px;
           background: transparent;
@@ -319,8 +339,14 @@ export default function Layout() {
           width: calc(100% - 48px);
         }
         #admin-row.collapsed #admin-sidebar-body,
-        #admin-row.collapsed #admin-sidebar-user {
+        #admin-row.collapsed #admin-sidebar-user,
+        #admin-row.collapsed .app-name {
           display: none;
+        }
+        #admin-row.collapsed #admin-sidebar-header {
+          justify-content: center;
+          padding: 16px 0;
+          border-bottom: none;
         }
         #admin-sidebar-body {
           flex: 1;
