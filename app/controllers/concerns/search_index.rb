@@ -4,7 +4,8 @@ module SearchIndex
 
   extend ActiveSupport::Concern
 
-  def perform_search(model:, associations: [], custom_queries: {})
+  # sortable: the columns the page offers sorting by (the controller's SORTABLE_COLUMNS)
+  def perform_search(model:, sortable:, associations: [], custom_queries: {})
 
     widget = model.constantize
 
@@ -14,10 +15,7 @@ module SearchIndex
       offset = batch_size * (page - 1)
     end
 
-    order_column = params[:order_by]
-    order_direction = params[:order_dir]
-    order_string = order_column
-    order_string += ' DESC' if order_direction == 'desc'
+    order_string = search_order(sortable)
 
     if params[:search_criteria]
       where_obj, not_obj = {}, {}
@@ -81,6 +79,16 @@ module SearchIndex
     end
 
     widgets
+  end
+
+  private
+
+  # Sort only by a column the page offers. Anything else (a typo, a renamed column, a
+  # hand-edited request) falls back to the page's default column instead of a database error.
+  def search_order(sortable)
+    column = sortable.include?(params[:order_by]) ? params[:order_by] : sortable.first
+    direction = params[:order_dir] == 'desc' ? 'DESC' : 'ASC'
+    "#{column} #{direction}"
   end
 
 end

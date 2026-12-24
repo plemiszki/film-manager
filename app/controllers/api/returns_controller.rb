@@ -3,8 +3,12 @@ class Api::ReturnsController < AdminController
   include ReturnItems
   include SearchIndex
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[date number dvd_customers.name].freeze
+
   def index
-    @returns = perform_search(model: 'Return', associations: [:customer, :return_items])
+    @returns = perform_search(model: 'Return', sortable: SORTABLE_COLUMNS, associations: [:customer, :return_items])
     render 'index', formats: [:json], handlers: [:jbuilder]
   end
 
@@ -50,7 +54,7 @@ class Api::ReturnsController < AdminController
   end
 
   def export
-    return_ids = perform_search(model: 'Return').pluck(:id)
+    return_ids = perform_search(model: 'Return', sortable: SORTABLE_COLUMNS, associations: [:customer]).pluck(:id) # joins customers, for the sort by customer
     time_started = Time.now.to_s
     job = Job.create!(job_id: time_started, name: "export returns", first_line: "Exporting DVD Returns", second_line: true, current_value: 0, total_value: return_ids.length)
     ExportDvdReturns.perform_async(return_ids, time_started)

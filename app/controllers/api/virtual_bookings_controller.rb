@@ -3,6 +3,10 @@ class Api::VirtualBookingsController < AdminController
   include SearchIndex
   include BookingCalculations
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[start_date end_date films.title venues.label date_added shipping_city shipping_state box_office_received host].freeze
+
   INVOICE_OR_REPORT_SENT_SUBQUERY = <<-SQL
     select virtual_bookings.id as vb_id, count(invoices.id) as invoice_count
     from virtual_bookings
@@ -118,6 +122,7 @@ class Api::VirtualBookingsController < AdminController
     end
     perform_search(
       model: 'VirtualBooking',
+      sortable: SORTABLE_COLUMNS,
       associations: ['film', 'venue', 'invoices'],
       custom_queries: {
         invoice_or_report_sent: {

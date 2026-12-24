@@ -5,8 +5,12 @@ class Api::InvoicesController < AdminController
   include ApplicationHelper
   include SearchIndex
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[sent_date number invoice_type po_number].freeze
+
   def index
-    @invoices = perform_search(model: 'Invoice')
+    @invoices = perform_search(model: 'Invoice', sortable: SORTABLE_COLUMNS)
     render 'index', formats: [:json], handlers: [:jbuilder]
   end
 
@@ -123,7 +127,7 @@ class Api::InvoicesController < AdminController
   end
 
   def export
-    invoice_ids = perform_search(model: 'Invoice').pluck(:id)
+    invoice_ids = perform_search(model: 'Invoice', sortable: SORTABLE_COLUMNS).pluck(:id)
     time_started = Time.now.to_s
     job = Job.create!(job_id: time_started, name: "export invoices", first_line: "Exporting Invoices", second_line: true, current_value: 0, total_value: invoice_ids.length)
     ExportInvoices.perform_async(invoice_ids, time_started)

@@ -3,6 +3,10 @@ class Api::BookingsController < AdminController
   include BookingCalculations
   include SearchIndex
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[start_date end_date films.title venues.label date_added shipping_city shipping_state terms booking_type status formats.name materials_sent poster_sent box_office_received].freeze
+
   INVOICES_SUBQUERY = <<-SQL
     select bookings.id as booking_id, sum(total) as total_invoices
     from bookings
@@ -212,6 +216,7 @@ class Api::BookingsController < AdminController
     end
     @bookings = perform_search(
       model: 'Booking',
+      sortable: SORTABLE_COLUMNS,
       associations: ['film', 'venue', 'format', 'payments', 'weekly_box_offices', 'invoices'],
       custom_queries: {
         balance_due: {

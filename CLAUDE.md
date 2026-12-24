@@ -58,7 +58,7 @@ The React frontend is driven heavily by the **`handy-components`** npm library, 
 
 - **`SimpleDetails`** — declarative detail/edit form. You pass it an `entityName`, `fields` config, and it auto-generates the UI and wires up GET/PUT/DELETE to the matching API routes. Most simple entity pages (countries, genres, territories, users, etc.) are just a `renderSimpleDetails(...)` call in `frontend/mounts.jsx`.
 - **`FullIndex`** — a sortable, paginated index table with an optional inline "new entity" modal.
-- **`SearchIndex`** — like `FullIndex` but with a search/filter panel (`SearchCriteria` child component).
+- **`SearchIndex`** — like `FullIndex` but with a search/filter panel (`SearchCriteria` child component). Its API controller sorts only by the columns in its `SORTABLE_COLUMNS` (each column's `dbName`, or its name in snake_case; anything else falls back to the first). When you add a sortable column to a search page, add it there too.
 
 Complex pages (film details, booking details, royalty reports, etc.) have dedicated custom React components in `frontend/components/`.
 

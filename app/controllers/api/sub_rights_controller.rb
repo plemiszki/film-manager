@@ -2,8 +2,12 @@ class Api::SubRightsController < AdminController
 
   include SearchIndex
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[films.title rights.name territories.name start_date end_date exclusive].freeze
+
   def index
-    @sub_rights = perform_search(model: 'SubRight', associations: ['film', 'territory', 'right'])
+    @sub_rights = perform_search(model: 'SubRight', sortable: SORTABLE_COLUMNS, associations: ['film', 'territory', 'right'])
     render 'index', formats: [:json], handlers: [:jbuilder]
   end
 

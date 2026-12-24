@@ -3,6 +3,10 @@ class Api::PurchaseOrdersController < AdminController
   include PurchaseOrderItems
   include SearchIndex
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[order_date number dvd_customers.name ship_date source_doc invoices.num].freeze
+
   def check_jobs
     jobs = Job.where(name: "import inventory").order(:id)
     last_job = jobs.last
@@ -14,7 +18,7 @@ class Api::PurchaseOrdersController < AdminController
   end
 
   def index
-    @purchase_orders = perform_search(model: 'PurchaseOrder', associations: [:customer, :purchase_order_items, :invoice])
+    @purchase_orders = perform_search(model: 'PurchaseOrder', sortable: SORTABLE_COLUMNS, associations: [:customer, :purchase_order_items, :invoice])
     render 'index', formats: [:json], handlers: [:jbuilder]
   end
 

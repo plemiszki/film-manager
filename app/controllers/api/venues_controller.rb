@@ -3,8 +3,12 @@ class Api::VenuesController < AdminController
   include BookingCalculations
   include SearchIndex
 
+  # The columns the search page can sort by: each column's dbName, or its name in
+  # snake_case, in frontend/mounts.jsx. The first is the default.
+  SORTABLE_COLUMNS = %w[label venue_type shipping_city shipping_state].freeze
+
   def index
-    @venues = perform_search(model: 'Venue')
+    @venues = perform_search(model: 'Venue', sortable: SORTABLE_COLUMNS)
     render 'index', formats: [:json], handlers: [:jbuilder]
   end
 
