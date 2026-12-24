@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Tech Stack
 
-- **Ruby 4.0.7** / **Rails 8.1.4** / **PostgreSQL**
+- **Ruby 4.0.10** / **Rails 8.1.4** / **PostgreSQL**
 - **Sidekiq 8.1** (Redis) for background jobs
-- **React 19** + **TypeScript** bundled with **Vite 8** via `vite_rails` (Node 24)
+- **React 19** + **React Router 8** + **TypeScript** bundled with **Vite 8** via `vite_rails` (Node 26)
 - **Clearance** for authentication
 - **RSpec** + **Capybara** (Selenium Chrome) + **FactoryBot** for testing
 
@@ -56,7 +56,7 @@ The browser loads the shell once; after that React Router renders pages client-s
 
 The React frontend is driven heavily by the **`handy-components`** npm library, which provides generic CRUD components:
 
-- **`SimpleDetails`** — declarative detail/edit form. You pass it an `entityName`, `fields` config, and it auto-generates the UI and wires up GET/PUT/DELETE to the matching API routes. Most simple entity pages (countries, genres, territories, users, etc.) are just a `renderSimpleDetails(...)` call in `frontend/entrypoints/application.jsx`.
+- **`SimpleDetails`** — declarative detail/edit form. You pass it an `entityName`, `fields` config, and it auto-generates the UI and wires up GET/PUT/DELETE to the matching API routes. Most simple entity pages (countries, genres, territories, users, etc.) are just a `renderSimpleDetails(...)` call in `frontend/mounts.jsx`.
 - **`FullIndex`** — a sortable, paginated index table with an optional inline "new entity" modal.
 - **`SearchIndex`** — like `FullIndex` but with a search/filter panel (`SearchCriteria` child component).
 
