@@ -42,6 +42,10 @@ export default class DvdDetails extends React.Component {
   }
 
   componentDidMount() {
+    // the marketing email HTML, fetched now so "Copy HTML" can copy it synchronously
+    fetch(`/api${window.location.pathname}/email`)
+      .then((response) => (response.ok ? response.text() : ""))
+      .then((emailHTML) => this.setState({ emailHTML }));
     fetchEntity().then((response) => {
       const { dvd, shorts, otherShorts, dvdTypes } = response;
       this.setState(
@@ -154,7 +158,7 @@ export default class DvdDetails extends React.Component {
 
   getHTML() {
     var textArea = document.createElement("textarea");
-    textArea.value = $.trim($("#email").html().replace(/>\s+</g, "><"));
+    textArea.value = $.trim((this.state.emailHTML || "").replace(/>\s+</g, "><"));
     document.body.appendChild(textArea);
     textArea.select();
     document.execCommand("copy");

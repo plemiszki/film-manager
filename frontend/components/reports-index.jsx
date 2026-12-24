@@ -120,12 +120,8 @@ export default class ReportsIndex extends React.Component {
     });
     $("#upload-form-sage #user_file").on("change", this.pickFile.bind(this));
     this.fetchReports();
-    let jobId = null;
-    if (FM.params.job_id) {
-      jobId = FM.params.job_id;
-    } else if ($("#sage-import-id").length === 1) {
-      jobId = $("#sage-import-id")[0].innerHTML;
-    }
+    // job_id in the URL, or a Sage import that just redirected back here
+    const jobId = FM.params.job_id || FM.takeFlash("sage_import_id") || null;
     if (jobId) {
       fetchEntity({
         id: jobId,
@@ -199,7 +195,7 @@ export default class ReportsIndex extends React.Component {
     $("#upload-form-sage #quarter").val(this.state.quarter);
     $("#upload-form-sage #year").val(this.state.year);
     $("#upload-form-sage #label").val("revenue");
-    if (document.getElementById("env").innerHTML !== "test") {
+    if (FM.env !== "test") {
       $("#upload-form-sage #user_file").click();
     }
   }
@@ -208,7 +204,7 @@ export default class ReportsIndex extends React.Component {
     $("#upload-form-sage #quarter").val(this.state.quarter);
     $("#upload-form-sage #year").val(this.state.year);
     $("#upload-form-sage #label").val("expenses");
-    if (document.getElementById("env").innerHTML !== "test") {
+    if (FM.env !== "test") {
       $("#upload-form-sage #user_file").click();
     }
   }

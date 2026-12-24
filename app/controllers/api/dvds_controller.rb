@@ -10,6 +10,12 @@ class Api::DvdsController < AdminController
     render 'show', formats: [:json], handlers: [:jbuilder]
   end
 
+  # the marketing email HTML that the DVD page copies to the clipboard
+  def email
+    @dvd = Dvd.find(params[:id])
+    render 'email', formats: [:html], handlers: [:erb], layout: false
+  end
+
   def create
     @dvd = Dvd.new(dvd_params)
     if @dvd.save

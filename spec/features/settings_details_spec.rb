@@ -9,12 +9,12 @@ describe 'settings_details', type: :feature do
   end
 
   it 'is gated' do
-    visit setting_path(@settings)
+    visit setting_path
     expect(page).to have_content 'Please sign in to continue.'
   end
 
   it 'displays information about the settings' do
-    visit setting_path(@settings, as: $admin_user)
+    visit setting_path(as: $admin_user)
     wait_for_spinner
     expect(page).to have_content 'Settings'
     expect(find('textarea[data-field="bookingConfirmationText"]').value).to eq 'booking confirmation text'
@@ -33,7 +33,7 @@ describe 'settings_details', type: :feature do
   end
 
   it 'updates information about the settings' do
-    visit setting_path(@settings, as: $admin_user)
+    visit setting_path(as: $admin_user)
     wait_for_spinner
     new_info = {
       booking_confirmation_text: 'new booking confirmation text',

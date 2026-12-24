@@ -1,10 +1,17 @@
-$(document).ready(function() {
-  FM.initialize();
-});
-
 var FM = {
 
-  params: {},
+  // URL query params, read fresh from the current URL (pages change without a reload)
+  get params() {
+    var params = {};
+    var urlParamString = window.location.search.substring(1);
+    if (urlParamString) {
+      urlParamString.split('&').forEach(function(param) {
+        var paramKeyValuePair = param.split('=');
+        params[paramKeyValuePair[0]] = paramKeyValuePair[1];
+      });
+    }
+    return params;
+  },
 
   canIDrop: function($e) {
     var draggedIndex = $e[0].dataset.index;
@@ -27,36 +34,32 @@ var FM = {
     });
   },
 
-  highlightCurrentPageInMenu: function() {
-    $('#admin-sidebar-body li a').each(function() {
-      if (this.getAttribute("href") === window.location.pathname) {
-        this.classList.add("highlight");
-      };
-    });
-  },
-
+  // called once on page load, before React renders
   initialize: function() {
-    FM.highlightCurrentPageInMenu();
-    FM.storeURLParams();
     FM.user.id = +$('#current-user #id').html();
     FM.user.access = $('#current-user #access').html();
     FM.user.hasAdminAccess = ["admin", "super_admin"].indexOf(FM.user.access) > -1;
     FM.user.hasSuperAdminAccess = (FM.user.access === "super_admin");
+
+    var appInfo = document.querySelector('meta.app-info').dataset;
+    FM.env = appInfo.env;
+    // the server checked that the record for this URL exists (AppController#show)
+    FM.recordMissingAt = appInfo.recordMissing === 'true' ? window.location.pathname : null;
+
+    var flashData = document.getElementById('flash-data');
+    FM.flash = flashData ? JSON.parse(flashData.textContent) : {};
   },
 
-  storeURLParams: function() {
-    var urlParamString = window.location.search.substring(1);
-    if (urlParamString) {
-      var urlParams = urlParamString.split('&');
-      urlParams.forEach(function(param) {
-        var paramKeyValuePair = param.split('=');
-
-        // store all params in a nonpersistent Javascript object
-        FM.params[paramKeyValuePair[0]] = paramKeyValuePair[1];
-      });
-    }
+  // a value the server passed through the flash after a redirect; returns it only once
+  takeFlash: function(key) {
+    var value = FM.flash[key];
+    delete FM.flash[key];
+    return value;
   },
 
+  env: null,
+  flash: {},
+  recordMissingAt: null,
   user: {}
 };
 

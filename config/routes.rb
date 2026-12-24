@@ -12,58 +12,69 @@ Rails.application.routes.draw do
     get "/sidekiq(/*path)", to: redirect("/sign_in", status: 302) # not 301, which browsers cache
   end
 
-  root to: "films#index"
-  resources :films, only: [:index, :show]
-  resources :venues, only: [:index, :show]
-  resources :bookings, only: [:index, :show]
-  resources :virtual_bookings, only: [:index, :show]
-  resources :bookers, only: [:index, :show]
-  resources :dvds, only: [:show]
-  resources :shorts, only: [:index]
-  resources :tv_series, only: [:index]
-  resources :licensors, only: [:index, :show]
-  resources :dvd_customers, only: [:index, :show]
-  resources :sublicensors, only: [:index, :show]
-  resources :shipping_addresses, only: [:index, :show]
-  resources :purchase_orders, only: [:index, :show]
-  get '/dvd_reports' => 'purchase_orders#reporting'
-  resources :giftboxes, only: [:index, :show]
-  get '/royalty_reports/codes' => 'royalty_reports#codes'
-  resources :royalty_reports, only: [:index, :show]
-  resources :users, only: [:index, :show]
-  resources :emails, only: [:index]
-  resources :invoices, only: [:index, :show]
-  resources :returns, only: [:index, :show]
-  resources :credit_memos, only: [:index, :show]
+  # Admin pages ----------------------
+  # Every page is rendered by React (frontend/routes.jsx); these all serve the same shell
+  # (AppController). They're kept as named routes for the *_path helpers. `model` lets
+  # AppController#show respond 404 for a missing record.
+  root to: "app#index"
+  {
+    films: [:index, :show],
+    venues: [:index, :show],
+    bookings: [:index, :show],
+    virtual_bookings: [:index, :show],
+    bookers: [:index, :show],
+    dvds: [:show],
+    shorts: [:index],
+    tv_series: [:index],
+    licensors: [:index, :show],
+    dvd_customers: [:index, :show],
+    sublicensors: [:index, :show],
+    shipping_addresses: [:index, :show],
+    purchase_orders: [:index, :show],
+    giftboxes: [:index, :show],
+    royalty_reports: [:index, :show],
+    users: [:index, :show],
+    emails: [:index],
+    invoices: [:index, :show],
+    returns: [:index, :show],
+    credit_memos: [:index, :show],
+    countries: [:show],
+    languages: [:show],
+    genres: [:show],
+    topics: [:show],
+    quotes: [:show],
+    formats: [:show],
+    territories: [:show],
+    digital_retailers: [:show],
+    edu_platforms: [:show],
+    film_rights: [:show],
+    digital_retailer_films: [:show],
+    edu_platform_films: [:show],
+    sub_rights: [:show],
+    episodes: [:show],
+    merchandise_types: [:show],
+    merchandise_items: [:index, :show],
+    aliases: [:index, :show],
+    amazon_genres: [:show],
+    amazon_languages: [:show],
+    institutions: [:index, :show],
+    institution_orders: [:index, :show],
+  }.each do |name, actions|
+    get "/royalty_reports/codes" => "app#index" if name == :royalty_reports # before royalty_reports/:id
+    resources name, only: actions, controller: :app, defaults: { model: name.to_s.classify }
+  end
+  get '/dvd_reports' => 'app#index'
+  get '/in_theaters' => 'app#index'
+  get '/calendar' => 'calendar#show' # public: no sign-in needed
+  resource :setting, path: 'settings', only: [:show], controller: :app
+  # ----------------------------------
+
+  # Server-rendered pages and file downloads
+  get '/convert' => 'convert#show'
   get '/credit_memos/:id/export' => 'credit_memos#export'
-  resource :setting, path: 'settings'
   patch '/users/1' => 'api/convert#import'
   patch '/users/2' => 'api/royalty_reports#import'
   patch '/users/5' => 'api/dvds#update_stock'
-  resources :countries, only: [:show]
-  resources :languages, only: [:show]
-  resources :genres, only: [:show]
-  resources :topics, only: [:show]
-  resources :quotes, only: [:show]
-  resources :formats, only: [:show]
-  resources :territories, only: [:show]
-  resources :digital_retailers, only: [:show]
-  resources :edu_platforms, only: [:show]
-  resources :film_rights, only: [:show]
-  resources :digital_retailer_films, only: [:show]
-  resources :edu_platform_films, only: [:show]
-  get '/in_theaters' => 'in_theaters_films#index'
-  get '/calendar' => 'calendar#show'
-  get '/convert' => 'convert#show'
-  resources :sub_rights, only: [:show]
-  resources :episodes, only: [:show]
-  resources :merchandise_types, only: [:show]
-  resources :merchandise_items, only: [:index, :show]
-  resources :aliases, only: [:index, :show]
-  resources :amazon_genres, only: [:show]
-  resources :amazon_languages, only: [:show]
-  resources :institutions, only: [:index, :show]
-  resources :institution_orders, only: [:index, :show]
 
   namespace :api do
     resources :emails, only: [:index]
@@ -123,6 +134,7 @@ Rails.application.routes.draw do
     post '/dvd_customers/:id/create_in_stripe' => '/api/dvd_customers#create_in_stripe'
     resources :sublicensors, only: [:index, :show, :create, :update, :destroy]
     resources :dvds, only: [:show, :create, :update, :destroy]
+    get '/dvds/:id/email' => '/api/dvds#email'
     resources :dvd_shorts, only: [:create, :destroy]
     get '/dvd_reports' => '/api/purchase_orders#reporting'
     get '/purchase_orders/check_jobs' => 'purchase_orders#check_jobs'
@@ -213,4 +225,7 @@ Rails.application.routes.draw do
   get "/sign_in" => "clearance/sessions#new", as: "sign_in"
   delete "/sign_out" => "clearance/sessions#destroy", as: "sign_out"
   # ----------------------------------
+
+  # Any other HTML page gets the shell too (with a 404), so React can show "page not found".
+  get "*path", to: "app#not_found", constraints: ->(req) { req.format.html? && !req.path.start_with?("/api/") }
 end

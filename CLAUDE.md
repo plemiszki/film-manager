@@ -44,14 +44,13 @@ bundle exec rake clear_s3
 
 ## Architecture Overview
 
-### Request Flow: Two-Layer Controller Pattern
+### Request Flow: One React App, API Controllers
 
-The app splits controllers into two tiers:
+- **Pages: `AppController`** serves the same empty shell for every admin page. `config/routes.rb` keeps a named route for each page (the feature specs use the `*_path` helpers), and they all point at it. Details routes pass `model` as a route default, so `AppController#show` responds 404 when the record is missing; React then shows "... not found.". URLs that no route matches get the shell with a 404.
+- **Exceptions:** `/calendar` is public (`CalendarController < ApplicationController`, no login). `/convert` is still a server-rendered ERB page (`ConvertController`). `/credit_memos/:id/export` is a file download.
+- **API controllers** (`app/controllers/api/*_controller.rb`) serve all data and handle all mutations, returning JSON via Jbuilder. They inherit from `AdminController`, which requires login via Clearance and includes the `RenderErrors` concern.
 
-1. **Public/read-only controllers** (e.g., `app/controllers/films_controller.rb`) — handle `index` and `show` only, render ERB views. These serve the initial page HTML.
-2. **API controllers** (`app/controllers/api/*_controller.rb`) — handle all mutations (create/update/destroy) and return JSON via Jbuilder. All inherit from `AdminController`, which requires login via Clearance and includes the `RenderErrors` concern.
-
-The ERB views contain a single `<div id="some-id">` that React mounts into. The page loads, Rails renders the shell, then React hydrates the interactive UI by hitting the API controllers.
+The browser loads the shell once; after that React Router renders pages client-side and fetches their data from the API.
 
 ### Frontend: handy-components Library
 
@@ -63,7 +62,13 @@ The React frontend is driven heavily by the **`handy-components`** npm library, 
 
 Complex pages (film details, booking details, royalty reports, etc.) have dedicated custom React components in `frontend/components/`.
 
-The entry point is `frontend/entrypoints/application.jsx`. On `DOMContentLoaded`, it scans for known element IDs and mounts the appropriate component. Vite (config in `vite.config.mts` and `config/vite.json`) builds it, and the layout loads it with `vite_javascript_tag`. `rake assets:precompile` runs the production build into `public/vite`. styled-jsx is applied through `@rolldown/plugin-babel`.
+The entry point is `frontend/entrypoints/application.jsx`, which renders one React root into `#app` with React Router (`BrowserRouter`, declarative mode).
+- `frontend/routes.jsx` is the route table. Admin routes render inside `frontend/components/layout.jsx` (sidebar plus page). The page is keyed by path, so it remounts on every navigation, because handy-components read ids from the URL when they mount. A URL added here needs a matching route in `config/routes.rb`.
+- `frontend/mounts.jsx` defines each page section (`SimpleDetails`/`FullIndex`/`SearchIndex` configs, custom components) by the id of the `<div>` it renders into. Pages are lists of these ids (`<Mount id="films-index" />`); the SCSS and the specs select on the ids.
+- Links in handy-components tables are plain `<a>` tags, so they do a full page load. Sidebar links navigate client-side.
+- Values the server passes after an upload redirect come through the flash, read with `FM.takeFlash(key)`.
+
+Vite (config in `vite.config.mts` and `config/vite.json`) builds it, and the layout loads it with `vite_javascript_tag`. `rake assets:precompile` runs the production build into `public/vite`. styled-jsx is applied through `@rolldown/plugin-babel`.
 
 Sprockets (`app/assets/javascripts/application.js`) still serves jQuery, jQuery UI, bootstrap, the nice-select plugin, the `Images` global, and all SCSS. It loads as a classic script before the Vite module, so React code can use those globals.
 
@@ -113,7 +118,8 @@ The `User` model defines three access levels via enum: `user` (50), `admin` (100
 
 `frontend/common.jsx` exports an `FM` object that components import (it is not a `window` global). `FM.initialize()` runs on page load and populates:
 - Current user info (`FM.user.id`, `FM.user.access`, `FM.user.hasAdminAccess`, `FM.user.hasSuperAdminAccess`)
-- URL params (`FM.params`)
+- URL params (`FM.params`, read from the current URL on each access)
+- `FM.env` (the Rails environment)
 
 It also provides `changeSearchText` (bound to a component) and `canIDrop` (jQuery UI drop check).
 
