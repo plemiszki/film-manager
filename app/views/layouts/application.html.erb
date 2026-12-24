@@ -24,9 +24,12 @@
         <div id="admin-row" class="row">
           <div id="admin-sidebar-background" class="col-xs-2"></div>
           <div id="admin-sidebar" class="col-xs-2">
-            <div id="admin-sidebar-header"></div>
+            <div id="current-user-dropdown"></div>
             <div id="admin-sidebar-body">
               <ul>
+                <li><a href="/users/<%= current_user.id %>">My profile</a></li>
+                <li><a rel="nofollow" data-method="delete" href="/sign_out">Log out</a></li>
+                <hr />
                 <li><a href="/films">Films</a></li>
                 <li><a href="/shorts">Shorts</a></li>
                 <li><a href="/tv_series">TV Series</a></li>
@@ -64,12 +67,6 @@
             </div>
           </div>
           <div id="admin-right-column" class="col-xs-10">
-            <nav id="admin-navbar" class="clearfix">
-              <div id="admin-navbar-menu">
-                <div id="current-user-dropdown">
-                </div>
-              </div>
-            </nav>
             <div id="admin-right-column-content">
               <%= yield %>
             </div>

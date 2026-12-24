@@ -96,6 +96,10 @@ describe 'dvd_details', type: :feature do
     visit dvd_path(@dvd, as: $admin_user)
     click_delete_and_confirm
     expect(page).to have_current_path('/films/1', ignore_query: true)
+    # let the film page finish loading, so its requests aren't still reading the
+    # database when DatabaseCleaner truncates (that has deadlocked)
+    expect(page).to have_field(with: 'Some Film')
+    wait_for_spinner
     expect(Dvd.find_by_id(@dvd.id)).to be(nil)
   end
 
