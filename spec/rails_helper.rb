@@ -83,6 +83,12 @@ RSpec.configure do |config|
     DatabaseCleaner.clean
   end
 
+  # Specs that need jobs to run call Sidekiq.testing!(:inline). Go back to fake
+  # mode afterwards so inline mode doesn't leak into later specs.
+  config.after(:each) do
+    Sidekiq.testing!(:fake)
+  end
+
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
   # config.fixture_path = "#{::Rails.root}/spec/fixtures"
 
