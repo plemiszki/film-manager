@@ -1,7 +1,15 @@
 json.months @months do |month|
-  json.dvdReleases month[:dvd_releases]
-  json.tvodReleases month[:tvod_releases]
-  json.theatricalReleases month[:theatrical_releases]
-  json.clubReleases month[:club_releases]
-  json.fmPlusReleases month[:fm_plus_releases]
+  {
+    theatricalReleases: :theatrical_releases,
+    dvdReleases: :dvd_releases,
+    tvodReleases: :tvod_releases,
+    fmPlusReleases: :fm_plus_releases
+  }.each do |json_key, key|
+    json.set! json_key, month[key] do |release|
+      json.filmId release[:film_id]
+      json.title release[:title]
+      json.day release[:day]
+      json.tentative release[:tentative]
+    end
+  end
 end

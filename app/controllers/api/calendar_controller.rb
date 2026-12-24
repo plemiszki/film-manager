@@ -1,26 +1,33 @@
 class Api::CalendarController < ApplicationController
 
   def show
-    month_names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-    month_days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-    @months = []
-    12.times do |index|
-      start_date = DateTime.parse("#{month_names[index]} 1 #{params[:year]}")
-      end_date = DateTime.parse("#{month_names[index]} #{month_days[index]} #{params[:year]}")
-      club_releases = Film.where(club_date: start_date..end_date).order(:club_date).map(&:title)
-      theatrical_releases = Film.where(theatrical_release: start_date..end_date).order(:theatrical_release).map { |film| { title: film.title, date: film.theatrical_release.strftime("%-m/%-d/%Y"), tentative: film.theatrical_tentative } }
-      tvod_releases = Film.where(tvod_release: start_date..end_date).order(:tvod_release).map { |film| { title: film.title, date: film.tvod_release.strftime("%-m/%-d/%Y"), tentative: film.tvod_tentative } }
-      fm_plus_releases = Film.where(fm_plus_release: start_date..end_date).order(:fm_plus_release).map { |film| { title: film.title, date: film.fm_plus_release.strftime("%-m/%-d/%Y"), tentative: film.fm_plus_tentative } }
-      dvd_releases = Dvd.where(retail_date: start_date..end_date).includes(:feature).order(:retail_date).map { |dvd| { title: dvd.feature.title, date: dvd.retail_date.strftime("%-m/%-d/%Y") } }
-      @months << {
-        theatrical_releases: theatrical_releases,
-        dvd_releases: dvd_releases,
-        tvod_releases: tvod_releases,
-        club_releases: club_releases,
-        fm_plus_releases: fm_plus_releases
+    year = params[:year].to_i
+    @months = (1..12).map do |month|
+      dates = Date.new(year, month).all_month
+      {
+        theatrical_releases: releases(Film, dates, :theatrical_release, :theatrical_tentative),
+        dvd_releases: releases(Dvd.includes(:feature), dates, :retail_date, &:feature),
+        tvod_releases: releases(Film, dates, :tvod_release, :tvod_tentative),
+        fm_plus_releases: releases(Film, dates, :fm_plus_release, :fm_plus_tentative)
       }
     end
     render 'index', formats: [:json], handlers: [:jbuilder]
+  end
+
+  private
+
+  # Each release as { film_id:, title:, day:, tentative: }; the month comes from the
+  # calendar row. The block gives the record's film, for records that aren't films.
+  def releases(scope, dates, date_column, tentative_column = nil)
+    scope.where(date_column => dates).order(date_column).map do |record|
+      film = block_given? ? yield(record) : record
+      {
+        film_id: film.id,
+        title: film.title,
+        day: record.public_send(date_column).day,
+        tentative: tentative_column ? !!record.public_send(tentative_column) : false
+      }
+    end
   end
 
 end
