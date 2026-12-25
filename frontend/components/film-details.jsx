@@ -430,7 +430,8 @@ export default class FilmDetails extends React.Component {
   clickTab(e) {
     const tab = e.target.innerText.toLowerCase();
     if (this.state.tab !== tab) {
-      $("select").niceSelect("destroy");
+      // the old tab's section (and nice-select's divs inside it) unmounts, so only
+      // the new tab's selects need setting up
       this.setState(
         {
           tab,
