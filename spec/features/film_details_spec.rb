@@ -194,6 +194,65 @@ describe 'film_details', type: :feature do
 
   # contract tab
 
+  describe 'reordering a list' do
+    before do
+      Actor.create!(actorable_id: @film.id, actorable_type: 'Film', first_name: 'Meryl', last_name: 'Streep', order: 1)
+      Actor.create!(actorable_id: @film.id, actorable_type: 'Film', first_name: 'Tom', last_name: 'Hanks', order: 2)
+    end
+
+    def actor_order
+      Actor.where(actorable_id: @film.id).order(:order).map { |actor| actor.last_name }
+    end
+
+    def shown_actors
+      all("#{list_box_selector('actors')} li").map(&:text)
+    end
+
+    def actor_handle(name)
+      find("#{list_box_selector('actors')} li", text: name).find('.handle')
+    end
+
+    it 'moves an item by dragging its handle' do
+      visit film_path(@film, as: $admin_user)
+      row_height = find("#{list_box_selector('actors')} li", text: 'Brad Pitt').native.size.height
+      actions = page.driver.browser.action.click_and_hold(actor_handle('Brad Pitt').native)
+      6.times { actions.move_by(0, (2 * (row_height + 7) / 6.0).round) }
+      actions.release.perform
+      expect(page).to have_selector("#{list_box_selector('actors')} li:last-child", text: 'Brad Pitt')
+      wait_for_spinner
+      expect(actor_order).to eq ['Streep', 'Hanks', 'Pitt']
+      expect(shown_actors).to eq ['Meryl Streep', 'Tom Hanks', 'Brad Pitt']
+    end
+
+    it 'moves an item with the keyboard' do
+      visit film_path(@film, as: $admin_user)
+      handle = actor_handle('Tom Hanks')
+      handle.send_keys(:space)
+      handle.send_keys(:up)
+      handle.send_keys(:space)
+      wait_for_spinner
+      expect(actor_order).to eq ['Pitt', 'Hanks', 'Streep']
+    end
+
+    it 'highlights the item and shows the grabbing cursor as soon as the handle is pressed' do
+      visit film_path(@film, as: $admin_user)
+      item = find("#{list_box_selector('actors')} li", text: 'Meryl Streep')
+      page.driver.browser.action.click_and_hold(item.find('.handle').native).perform
+      expect(item).to match_css('.dragging')
+      expect(page.evaluate_script("getComputedStyle(document.querySelector('#{list_box_selector('actors')}')).cursor")).to eq 'grabbing'
+      page.driver.browser.action.release.perform
+      expect(item).not_to match_css('.dragging')
+      expect(page.evaluate_script("document.body.classList.contains('handy-dragging')")).to be false
+      expect(actor_order).to eq ['Pitt', 'Streep', 'Hanks']
+    end
+
+    it 'has no handle in a list with one item' do
+      visit film_path(@film, as: $admin_user)
+      expect(find(list_box_selector('directors'))).to have_content('Rob Reiner')
+      expect(page).to have_no_selector("#{list_box_selector('directors')} .handle")
+    end
+  end
+
   it 'displays the contract information' do
     visit film_path(@film, as: $admin_user)
     find('div.tab', text: 'Contract').click

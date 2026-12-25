@@ -322,61 +322,43 @@ export default class FilmDetails extends React.Component {
     removeClass(".highlight", "highlight");
   }
 
+  // Quotes still use jQuery UI's drag and drop (set up in componentDidUpdate).
   dropHandler(e, ui) {
-    const filmId = this.state.film.id;
-    let draggedIndex = ui.draggable[0].dataset.index;
-    let dropZoneIndex = e.target.dataset.index;
-    let currentOrder = {};
-    let entityArray;
-    let directory;
-    switch (e.target.dataset.section) {
-      case "countries":
-        entityArray = "filmCountries";
-        directory = "film_countries";
-        break;
-      case "languages":
-        entityArray = "filmLanguages";
-        directory = "film_languages";
-        break;
-      case "actors":
-        entityArray = "actors";
-        break;
-      case "laurels":
-        entityArray = "laurels";
-        break;
-      case "quotes":
-        entityArray = "quotes";
-        break;
-      case "genres":
-        entityArray = "filmGenres";
-        directory = "film_genres";
-        break;
-      case "directors":
-        entityArray = "directors";
-        directory = "directors";
-    }
-    this.state[entityArray].forEach((entity) => {
-      currentOrder[entity.order] = entity.id;
+    const currentOrder = {};
+    this.state.quotes.forEach((quote) => {
+      currentOrder[quote.order] = quote.id;
     });
-    let newOrder = rearrangeFields({
+    const newOrder = rearrangeFields({
       currentOrder,
-      draggedIndex,
-      dropZoneIndex,
+      draggedIndex: ui.draggable[0].dataset.index,
+      dropZoneIndex: e.target.dataset.index,
     });
-    let data;
-    directory = directory || entityArray;
-    if (directory === "actors") {
-      data = {
-        new_order: newOrder,
-        actorable_id: filmId,
-        actorable_type: "Film",
-      };
-    } else {
-      data = {
-        new_order: newOrder,
-        film_id: filmId,
-      };
-    }
+    this.saveOrder({ entityArray: "quotes", directory: "quotes", newOrder });
+  }
+
+  // The onReorder for a ListBoxReorderable: saves the entities in their new order.
+  reorder(entityArray, directory) {
+    return (entities) => {
+      const newOrder = Object.fromEntries(
+        entities.map((entity, order) => [order, entity.id]),
+      );
+      this.saveOrder({ entityArray, directory, newOrder });
+    };
+  }
+
+  saveOrder({ entityArray, directory, newOrder }) {
+    const filmId = this.state.film.id;
+    const data =
+      directory === "actors"
+        ? {
+            new_order: newOrder,
+            actorable_id: filmId,
+            actorable_type: "Film",
+          }
+        : {
+            new_order: newOrder,
+            film_id: filmId,
+          };
     this.setState({
       spinner: true,
     });
@@ -1593,6 +1575,7 @@ export default class FilmDetails extends React.Component {
                 clickAdd={() => {
                   this.setState({ directorModalOpen: true });
                 }}
+                onReorder={this.reorder("directors", "directors")}
                 clickDelete={(id) => {
                   this.deleteFromList({ id, directory: "directors" });
                 }}
@@ -1632,6 +1615,7 @@ export default class FilmDetails extends React.Component {
                 clickAdd={() => {
                   this.setState({ countriesModalOpen: true });
                 }}
+                onReorder={this.reorder("filmCountries", "film_countries")}
                 clickDelete={(id) => {
                   this.deleteFromList({
                     id,
@@ -1651,6 +1635,7 @@ export default class FilmDetails extends React.Component {
                 clickAdd={() => {
                   this.setState({ languagesModalOpen: true });
                 }}
+                onReorder={this.reorder("filmLanguages", "film_languages")}
                 clickDelete={(id) => {
                   this.deleteFromList({
                     id,
@@ -1675,6 +1660,7 @@ export default class FilmDetails extends React.Component {
                 clickAdd={() => {
                   this.setState({ actorModalOpen: true });
                 }}
+                onReorder={this.reorder("actors", "actors")}
                 clickDelete={(id) => {
                   this.deleteFromList({ id, directory: "actors" });
                 }}
@@ -1877,6 +1863,7 @@ export default class FilmDetails extends React.Component {
                     clickAdd={() => {
                       this.setState({ laurelModalOpen: true });
                     }}
+                    onReorder={this.reorder("laurels", "laurels")}
                     clickDelete={(id) => {
                       this.deleteFromList({ id, directory: "laurels" });
                     }}
@@ -1965,6 +1952,7 @@ export default class FilmDetails extends React.Component {
                     clickAdd={() => {
                       this.setState({ genresModalOpen: true });
                     }}
+                    onReorder={this.reorder("filmGenres", "film_genres")}
                     clickDelete={(id) => {
                       this.deleteFromList({
                         id,
@@ -2921,13 +2909,13 @@ export default class FilmDetails extends React.Component {
   }
 
   componentDidUpdate() {
-    $("li:not('drop-zone'), div.quote").draggable({
+    $("div.quote").draggable({
       cursor: "-webkit-grabbing",
       handle: ".handle",
       helper: () => "<div></div>",
       stop: this.dragEndHandler,
     });
-    $("li.drop-zone, .quote-drop-zone").droppable({
+    $(".quote-drop-zone").droppable({
       accept: FM.canIDrop,
       tolerance: "pointer",
       over: this.dragOverHandler,
