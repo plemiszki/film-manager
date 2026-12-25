@@ -1,4 +1,22 @@
 import React from "react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
+  restrictToParentElement,
+  restrictToVerticalAxis,
+} from "@dnd-kit/modifiers";
 import InTheatersIndexItem from "./in-theaters-index-item.jsx";
 import {
   Common,
@@ -10,6 +28,73 @@ import {
   GrayedOut,
   ModalSelect,
 } from "handy-components";
+
+// The films in one section, reorderable by dragging their handles (or with the
+// keyboard: focus a handle, Space, arrow keys, Space). Films stay in their section.
+function InTheatersSection({ films, stateKey, clickXButton, updateFilms }) {
+  const sensors = useSensors(
+    // starts on press, so the row highlights and the cursor changes straight away
+    // (only the handle starts a drag, so clicks elsewhere aren't affected)
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  // the grabbing cursor everywhere, not only over the handle, while dragging
+  const dragStart = () => document.body.classList.add("dragging-film");
+  const stopDragging = () => document.body.classList.remove("dragging-film");
+
+  const dragEnd = ({ active, over }) => {
+    stopDragging();
+    if (!over || active.id === over.id) return;
+    const reordered = arrayMove(
+      films,
+      films.findIndex((film) => film.id === active.id),
+      films.findIndex((film) => film.id === over.id),
+    ).map((film, order) => ({ ...film, order }));
+    // show the new order straight away; the response then replaces it
+    updateFilms({ [stateKey]: reordered });
+    const newOrder = Object.fromEntries(
+      reordered.map((film, order) => [order, film.id]),
+    );
+    sendRequest("/api/in_theaters/rearrange", {
+      method: "POST",
+      data: { new_order: newOrder },
+    }).then((response) => {
+      const { inTheaters, comingSoon, repertory } = response;
+      updateFilms({ inTheaters, comingSoon, repertory });
+    });
+  };
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      onDragStart={dragStart}
+      onDragEnd={dragEnd}
+      onDragCancel={stopDragging}
+      // its screen-reader instructions and announcements are <div>s, which can't
+      // go inside a <tbody>
+      accessibility={{ container: document.body }}
+    >
+      <SortableContext
+        items={films.map((film) => film.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        {films.map((film) => (
+          <InTheatersIndexItem
+            key={film.id}
+            film={film}
+            clickXButton={clickXButton}
+            renderHandle={films.length > 1}
+          />
+        ))}
+      </SortableContext>
+    </DndContext>
+  );
+}
 
 export default class InTheatersIndex extends React.Component {
   constructor(props) {
@@ -124,21 +209,12 @@ export default class InTheatersIndex extends React.Component {
                 <tr>
                   <td></td>
                 </tr>
-                {inTheaters.map((film, index) => {
-                  return (
-                    <InTheatersIndexItem
-                      context={this.props.context}
-                      key={film.id}
-                      index={index}
-                      film={film}
-                      section={"in theaters"}
-                      clickXButton={this.clickX.bind(this)}
-                      renderHandle={inTheaters.length > 1}
-                      sectionFilms={inTheaters}
-                      updateFilms={this.updateFilms.bind(this)}
-                    />
-                  );
-                })}
+                <InTheatersSection
+                  films={inTheaters}
+                  stateKey="inTheaters"
+                  clickXButton={this.clickX.bind(this)}
+                  updateFilms={this.updateFilms.bind(this)}
+                />
               </tbody>
             </table>
             <OutlineButton
@@ -156,21 +232,12 @@ export default class InTheatersIndex extends React.Component {
                 <tr>
                   <td></td>
                 </tr>
-                {this.state.comingSoon.map((film, index) => {
-                  return (
-                    <InTheatersIndexItem
-                      context={this.props.context}
-                      key={film.id}
-                      index={index}
-                      film={film}
-                      section={"coming soon"}
-                      clickXButton={this.clickX.bind(this)}
-                      renderHandle={this.state.comingSoon.length > 1}
-                      sectionFilms={this.state.comingSoon}
-                      updateFilms={this.updateFilms.bind(this)}
-                    />
-                  );
-                })}
+                <InTheatersSection
+                  films={this.state.comingSoon}
+                  stateKey="comingSoon"
+                  clickXButton={this.clickX.bind(this)}
+                  updateFilms={this.updateFilms.bind(this)}
+                />
               </tbody>
             </table>
             <OutlineButton
@@ -188,21 +255,12 @@ export default class InTheatersIndex extends React.Component {
                 <tr>
                   <td></td>
                 </tr>
-                {this.state.repertory.map((film, index) => {
-                  return (
-                    <InTheatersIndexItem
-                      context={this.props.context}
-                      key={film.id}
-                      index={index}
-                      film={film}
-                      section={"repertory"}
-                      clickXButton={this.clickX.bind(this)}
-                      renderHandle={this.state.repertory.length > 1}
-                      sectionFilms={this.state.repertory}
-                      updateFilms={this.updateFilms.bind(this)}
-                    />
-                  );
-                })}
+                <InTheatersSection
+                  films={this.state.repertory}
+                  stateKey="repertory"
+                  clickXButton={this.clickX.bind(this)}
+                  updateFilms={this.updateFilms.bind(this)}
+                />
               </tbody>
             </table>
             <OutlineButton
@@ -242,6 +300,10 @@ export default class InTheatersIndex extends React.Component {
           }
           tr:first-child td {
             padding-top: 10px;
+          }
+          :global(body.dragging-film),
+          :global(body.dragging-film *) {
+            cursor: grabbing !important;
           }
         `}</style>
       </>
