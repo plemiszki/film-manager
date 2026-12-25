@@ -1,6 +1,11 @@
 import React from "react";
 import { sendRequest, rearrangeFields } from "handy-components";
 import FM from "../common.jsx";
+import { addClass, removeClass } from "../dom.js";
+
+// elements that show the grabbing cursor while a film is dragged
+const GRABBING_ELEMENTS =
+  ".handle, a, input, textarea, .x-button, .nice-select, tr, table";
 
 export default class InTheatersIndexItem extends React.Component {
   constructor(props) {
@@ -30,7 +35,8 @@ export default class InTheatersIndexItem extends React.Component {
   }
 
   mouseDownHandler(e) {
-    $(".handle, a, input, textarea, .x-button, .nice-select, tr").addClass(
+    addClass(
+      ".handle, a, input, textarea, .x-button, .nice-select, tr",
       "grabbing",
     );
     var film = e.target.parentElement.parentElement;
@@ -41,9 +47,7 @@ export default class InTheatersIndexItem extends React.Component {
   }
 
   mouseUpHandler(e) {
-    $(
-      ".handle, a, input, textarea, .x-button, .nice-select, tr, table",
-    ).removeClass("grabbing");
+    removeClass(GRABBING_ELEMENTS, "grabbing");
     e.target.parentElement.parentElement.classList.remove("highlight");
   }
 
@@ -56,16 +60,14 @@ export default class InTheatersIndexItem extends React.Component {
   }
 
   dragEndHandler(e) {
-    $(
-      ".handle, a, input, textarea, .x-button, .nice-select, tr, table",
-    ).removeClass("grabbing");
-    $("tr.highlight").removeClass("highlight");
+    removeClass(GRABBING_ELEMENTS, "grabbing");
+    removeClass("tr.highlight", "highlight");
   }
 
   dropHandler(e, ui) {
     var draggedIndex = ui.draggable.attr("id").split("-")[1];
     var dropZoneIndex = e.target.dataset.index;
-    $(".highlight").removeClass("highlight");
+    removeClass(".highlight", "highlight");
     var currentOrder = {};
     this.props.sectionFilms.forEach((film) => {
       currentOrder[film.order] = film.id;

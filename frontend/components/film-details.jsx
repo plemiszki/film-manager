@@ -37,6 +37,7 @@ import FM from "../common.jsx";
 import NewEntity from "./new-entity.jsx";
 import CopyEntity from "./copy-entity.jsx";
 import { camelCase } from "change-case";
+import { addClass, removeClass } from "../dom.js";
 
 const NewRightsModalStyles = {
   overlay: {
@@ -291,7 +292,7 @@ export default class FilmDetails extends React.Component {
   }
 
   mouseDownHandle(e) {
-    $("*").addClass("grabbing");
+    addClass("*", "grabbing");
     let li = e.target.parentElement;
     li.classList.add("grabbed-element");
     let ul = e.target.parentElement.parentElement;
@@ -299,7 +300,7 @@ export default class FilmDetails extends React.Component {
   }
 
   mouseUpHandle(e) {
-    $("*").removeClass("grabbing");
+    removeClass("*", "grabbing");
     let li = e.target.parentElement;
     li.classList.remove("grabbed-element");
     let ul = e.target.parentElement.parentElement;
@@ -315,10 +316,10 @@ export default class FilmDetails extends React.Component {
   }
 
   dragEndHandler() {
-    $("*").removeClass("grabbing");
-    $("body").removeAttr("style");
-    $(".grabbed-element").removeClass("grabbed-element");
-    $(".highlight").removeClass("highlight");
+    removeClass("*", "grabbing");
+    document.body.removeAttribute("style");
+    removeClass(".grabbed-element", "grabbed-element");
+    removeClass(".highlight", "highlight");
   }
 
   dropHandler(e, ui) {

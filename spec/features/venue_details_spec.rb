@@ -139,6 +139,20 @@ describe 'venue_details', type: :feature do
     expect(find('input[data-field="billingCountry"]').value).to eq('USA')
   end
 
+  it 'shows an error for addresses it cannot split, until the text changes' do
+    visit venue_path(@venue, as: $admin_user)
+    find('.address-block img', match: :first).click
+    within('.shredder-modal') do
+      find('textarea').set('Just one line')
+      click_btn('Split Address')
+      expect(page).to have_selector('textarea.error')
+      expect(find('.error-message')).to have_content('Address must be 3 or 4 lines')
+      find('textarea').send_keys('!')
+      expect(page).to have_no_selector('textarea.error')
+      expect(find('.error-message').text).to eq('')
+    end
+  end
+
   it 'deletes venues with no bookings' do
     visit venue_path(@no_bookings_venue, as: $admin_user)
     click_delete_and_confirm

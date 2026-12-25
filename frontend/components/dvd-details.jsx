@@ -158,7 +158,9 @@ export default class DvdDetails extends React.Component {
 
   getHTML() {
     var textArea = document.createElement("textarea");
-    textArea.value = $.trim((this.state.emailHTML || "").replace(/>\s+</g, "><"));
+    textArea.value = (this.state.emailHTML || "")
+      .replace(/>\s+</g, "><")
+      .trim();
     document.body.appendChild(textArea);
     textArea.select();
     document.execCommand("copy");

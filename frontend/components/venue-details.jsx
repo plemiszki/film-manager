@@ -288,7 +288,7 @@ export default class VenueDetails extends React.Component {
 
   clickSplitAddress() {
     try {
-      var result = splitAddress($(".shredder-modal textarea")[0].value);
+      var result = splitAddress(this.state.shredderText || "");
       var venue = this.state.venue;
       venue[this.state.shredderModalAddress + "Name"] = result.name;
       venue[this.state.shredderModalAddress + "Address1"] = result.address1;
@@ -310,14 +310,12 @@ export default class VenueDetails extends React.Component {
         },
       );
     } catch (e) {
-      $(".shredder-modal textarea").addClass("error");
-      $(".shredder-modal .error-message").text(e);
+      this.setState({ shredderError: String(e) });
     }
   }
 
-  clearShredderError() {
-    $(".shredder-modal textarea").removeClass("error");
-    $(".shredder-modal .error-message").text("");
+  changeShredderText(e) {
+    this.setState({ shredderText: e.target.value, shredderError: "" });
   }
 
   redirect(directory, id) {
@@ -427,6 +425,8 @@ export default class VenueDetails extends React.Component {
                     this.setState({
                       shredderModalOpen: true,
                       shredderModalAddress: "billing",
+                      shredderText: "",
+                      shredderError: "",
                     });
                   }}
                 />
@@ -497,6 +497,8 @@ export default class VenueDetails extends React.Component {
                     this.setState({
                       shredderModalOpen: true,
                       shredderModalAddress: "shipping",
+                      shredderText: "",
+                      shredderError: "",
                     });
                   }}
                 />
@@ -640,9 +642,11 @@ export default class VenueDetails extends React.Component {
           >
             <div className="shredder-modal handy-component admin-modal">
               <textarea
-                onChange={this.clearShredderError.bind(this)}
+                className={this.state.shredderError ? "error" : undefined}
+                value={this.state.shredderText || ""}
+                onChange={this.changeShredderText.bind(this)}
               ></textarea>
-              <div className="error-message"></div>
+              <div className="error-message">{this.state.shredderError}</div>
               <Button
                 text="Split Address"
                 onClick={this.clickSplitAddress.bind(this)}

@@ -36,8 +36,9 @@ var FM = {
 
   // called once on page load, before React renders
   initialize: function() {
-    FM.user.id = +$('#current-user #id').html();
-    FM.user.access = $('#current-user #access').html();
+    // not on the public calendar, which is shown signed out
+    FM.user.id = +document.querySelector('#current-user #id')?.textContent;
+    FM.user.access = document.querySelector('#current-user #access')?.textContent;
     FM.user.hasAdminAccess = ["admin", "super_admin"].indexOf(FM.user.access) > -1;
     FM.user.hasSuperAdminAccess = (FM.user.access === "super_admin");
 
