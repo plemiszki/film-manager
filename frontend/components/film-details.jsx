@@ -22,12 +22,10 @@ import {
   ModalSelect,
   objectsAreEqual,
   OutlineButton,
-  rearrangeFields,
   resetNiceSelect,
   SaveButton,
   sendRequest,
   setUpNiceSelect,
-  sortArrayOfObjects,
   Spinner,
   updateEntity,
   Table,
@@ -36,8 +34,8 @@ import {
 import FM from "../common.jsx";
 import NewEntity from "./new-entity.jsx";
 import CopyEntity from "./copy-entity.jsx";
+import FilmQuotes from "./film-quotes.jsx";
 import { camelCase } from "change-case";
-import { addClass, removeClass } from "../dom.js";
 
 const NewRightsModalStyles = {
   overlay: {
@@ -291,52 +289,8 @@ export default class FilmDetails extends React.Component {
     });
   }
 
-  mouseDownHandle(e) {
-    addClass("*", "grabbing");
-    let li = e.target.parentElement;
-    li.classList.add("grabbed-element");
-    let ul = e.target.parentElement.parentElement;
-    ul.classList.add("grab-section");
-  }
-
-  mouseUpHandle(e) {
-    removeClass("*", "grabbing");
-    let li = e.target.parentElement;
-    li.classList.remove("grabbed-element");
-    let ul = e.target.parentElement.parentElement;
-    ul.classList.remove("grab-section");
-  }
-
-  dragOverHandler(e) {
-    e.target.classList.add("highlight");
-  }
-
-  dragOutHandler(e) {
-    e.target.classList.remove("highlight");
-  }
-
-  dragEndHandler() {
-    removeClass("*", "grabbing");
-    document.body.removeAttribute("style");
-    removeClass(".grabbed-element", "grabbed-element");
-    removeClass(".highlight", "highlight");
-  }
-
-  // Quotes still use jQuery UI's drag and drop (set up in componentDidUpdate).
-  dropHandler(e, ui) {
-    const currentOrder = {};
-    this.state.quotes.forEach((quote) => {
-      currentOrder[quote.order] = quote.id;
-    });
-    const newOrder = rearrangeFields({
-      currentOrder,
-      draggedIndex: ui.draggable[0].dataset.index,
-      dropZoneIndex: e.target.dataset.index,
-    });
-    this.saveOrder({ entityArray: "quotes", directory: "quotes", newOrder });
-  }
-
-  // The onReorder for a ListBoxReorderable: saves the entities in their new order.
+  // The onReorder for a ListBoxReorderable or FilmQuotes: saves the entities in
+  // their new order.
   reorder(entityArray, directory) {
     return (entities) => {
       const newOrder = Object.fromEntries(
@@ -430,12 +384,6 @@ export default class FilmDetails extends React.Component {
 
   redirect(directory, id) {
     window.location = `/${directory}/${id}`;
-  }
-
-  clickQuote(e) {
-    if (e.target.dataset.id) {
-      window.location = "/quotes/" + e.target.dataset.id;
-    }
   }
 
   clickSave() {
@@ -1888,46 +1836,10 @@ export default class FilmDetails extends React.Component {
               <div className="row">
                 <div className="col-xs-12 quotes-list">
                   <p className="section-header quotes-header">Quotes</p>
-                  <div
-                    className="quote-drop-zone"
-                    data-index="-1"
-                    data-section="quotes"
-                  ></div>
-                  {sortArrayOfObjects(quotes, "order").map((quote, index) => {
-                    let bottomLine = "";
-                    bottomLine += quote.author ? quote.author : "";
-                    bottomLine += quote.author && quote.publication ? ", " : "";
-                    bottomLine += quote.publication ? quote.publication : "";
-                    return (
-                      <div key={quote.id} className="quote-container">
-                        <div
-                          className="quote"
-                          onClick={this.clickQuote}
-                          data-id={quote.id}
-                          data-index={index}
-                          data-section={"quotes"}
-                        >
-                          <p data-id={quote.id}>
-                            {FM.user.id === 1 ? (
-                              <span>({quote.order})&nbsp;&nbsp;</span>
-                            ) : null}
-                            &quot;{quote.text}&quot;
-                          </p>
-                          <p data-id={quote.id}>- {bottomLine}</p>
-                          <div
-                            className="handle"
-                            onMouseDown={this.mouseDownHandle.bind(this)}
-                            onMouseUp={this.mouseUpHandle.bind(this)}
-                          ></div>
-                        </div>
-                        <div
-                          className="quote-drop-zone"
-                          data-index={index}
-                          data-section="quotes"
-                        ></div>
-                      </div>
-                    );
-                  })}
+                  <FilmQuotes
+                    quotes={quotes}
+                    onReorder={this.reorder("quotes", "quotes")}
+                  />
                 </div>
               </div>
               <div className="row">
@@ -2351,38 +2263,6 @@ export default class FilmDetails extends React.Component {
               }
               .quotes-header {
                 margin-bottom: 10px !important;
-              }
-              .quote-container .quote {
-                position: relative;
-                border: solid 1px #e4e9ed;
-                border-radius: 3px;
-                padding: 15px;
-                padding-right: 80px;
-                cursor: pointer;
-              }
-              .quote p {
-                font-family: "TeachableSans-Medium";
-              }
-              .quote p:first-of-type {
-                margin-bottom: 10px;
-              }
-              .quote-drop-zone {
-                height: 20px;
-              }
-              .quote-drop-zone.highlight {
-                border: dashed 1px black;
-              }
-              .quote .handle {
-                display: inline-block;
-                position: absolute;
-                top: calc(50% - 8px);
-                right: 30px;
-                background-position: 50%;
-                background-size: 17px;
-                background-repeat: no-repeat;
-                width: 17px;
-                height: 17px;
-                cursor: grab;
               }
             `}</style>
           </>
@@ -2909,19 +2789,6 @@ export default class FilmDetails extends React.Component {
   }
 
   componentDidUpdate() {
-    $("div.quote").draggable({
-      cursor: "-webkit-grabbing",
-      handle: ".handle",
-      helper: () => "<div></div>",
-      stop: this.dragEndHandler,
-    });
-    $(".quote-drop-zone").droppable({
-      accept: FM.canIDrop,
-      tolerance: "pointer",
-      over: this.dragOverHandler,
-      out: this.dragOutHandler,
-      drop: this.dropHandler.bind(this),
-    });
     Common.updateJobModal.call(this, {
       successCallback: this.artworkUpdateCallback.bind(this),
     });

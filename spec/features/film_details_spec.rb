@@ -599,6 +599,81 @@ describe 'film_details', type: :feature do
     expect(page).to have_content('Peter Biskind, Rolling Stone')
   end
 
+  describe 'reordering quotes' do
+    before do
+      create(:quote, text: 'First quote.', author: 'Roger Ebert', order: 0)
+      create(:quote, text: 'Second quote.', author: 'Pauline Kael', order: 1)
+      create(:quote, text: 'Third quote.', author: 'Manohla Dargis', order: 2)
+    end
+
+    def quote_order
+      Quote.where(film_id: @film.id).order(:order).pluck(:text)
+    end
+
+    def shown_quotes
+      # without the "(order)" that user 1 (the admin in specs) sees before each quote
+      all('.quotes-list .quote p:first-of-type').map { |p| p.text.sub(/\A\(\d+\)[[:space:]]*/, '') }
+    end
+
+    def quote_box(text)
+      find('.quotes-list .quote', text: text)
+    end
+
+    # The quotes are below the fold. A drag can't go past the edge of the window, so
+    # they're scrolled to the top (`block: 'start'`). The keyboard sensor scrolls the
+    # page instead of moving a quote whose new spot would be in the top half of the
+    # window, so for the keyboard they're scrolled to the bottom (`block: 'end'`).
+    def visit_quotes(block: 'start')
+      visit film_path(@film, as: $admin_user)
+      find('div.tab', text: 'Marketing').click
+      expect(page).to have_selector('.quotes-list .quote', count: 3)
+      page.execute_script("document.querySelector('.quotes-list').scrollIntoView({ block: '#{block}' })")
+    end
+
+    it 'moves a quote by dragging its handle' do
+      visit_quotes
+      box = quote_box('First quote.')
+      distance = 2 * (box.native.size.height + 20)
+      actions = page.driver.browser.action.click_and_hold(box.find('.handle').native)
+      6.times { actions.move_by(0, (distance / 6.0).round) }
+      actions.release.perform
+      expect(page).to have_selector('.quotes-list .quote:last-child', text: 'First quote.')
+      wait_for_spinner
+      expect(quote_order).to eq ['Second quote.', 'Third quote.', 'First quote.']
+      expect(shown_quotes).to eq ['"Second quote."', '"Third quote."', '"First quote."']
+      expect(page).to have_current_path(film_path(@film), ignore_query: true)
+    end
+
+    it 'moves a quote with the keyboard' do
+      visit_quotes(block: 'end')
+      handle = quote_box('Third quote.').find('.handle')
+      handle.send_keys(:space)
+      handle.send_keys(:up)
+      handle.send_keys(:space)
+      wait_for_spinner
+      expect(quote_order).to eq ['First quote.', 'Third quote.', 'Second quote.']
+    end
+
+    it 'highlights the quote as soon as the handle is pressed, without opening it' do
+      visit_quotes
+      box = quote_box('Second quote.')
+      page.driver.browser.action.click_and_hold(box.find('.handle').native).perform
+      expect(box).to match_css('.dragging')
+      expect(page.evaluate_script("getComputedStyle(document.querySelector('.quotes-list')).cursor")).to eq 'grabbing'
+      page.driver.browser.action.release.perform
+      expect(box).not_to match_css('.dragging')
+      expect(page.evaluate_script("document.body.classList.contains('dragging-quote')")).to be false
+      expect(page).to have_current_path(film_path(@film), ignore_query: true)
+      expect(quote_order).to eq ['First quote.', 'Second quote.', 'Third quote.']
+    end
+
+    it 'opens a quote when it is clicked' do
+      visit_quotes
+      quote_box('Second quote.').find('p', text: 'Pauline Kael').click
+      expect(page).to have_current_path(quote_path(Quote.find_by(text: 'Second quote.')))
+    end
+  end
+
   it 'displays genres' do
     create(:genre)
     create(:film_genre)
