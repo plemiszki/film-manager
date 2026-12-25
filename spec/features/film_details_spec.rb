@@ -226,10 +226,7 @@ describe 'film_details', type: :feature do
 
     it 'moves an item with the keyboard' do
       visit film_path(@film, as: $admin_user)
-      handle = actor_handle('Tom Hanks')
-      handle.send_keys(:space)
-      handle.send_keys(:up)
-      handle.send_keys(:space)
+      keyboard_reorder(actor_handle('Tom Hanks'), :up)
       wait_for_spinner
       expect(actor_order).to eq ['Pitt', 'Hanks', 'Streep']
     end
@@ -646,10 +643,7 @@ describe 'film_details', type: :feature do
 
     it 'moves a quote with the keyboard' do
       visit_quotes(block: 'end')
-      handle = quote_box('Third quote.').find('.handle')
-      handle.send_keys(:space)
-      handle.send_keys(:up)
-      handle.send_keys(:space)
+      keyboard_reorder(quote_box('Third quote.').find('.handle'), :up)
       wait_for_spinner
       expect(quote_order).to eq ['First quote.', 'Third quote.', 'Second quote.']
     end

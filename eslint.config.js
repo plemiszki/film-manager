@@ -17,6 +17,7 @@ module.exports = [
 			sourceType: "module", // works with 'import'
 			globals: {
 				...globals.browser, // works with 'document'
+				Images: "readonly", // image URLs, from Sprockets (app/assets/javascripts/me/images.js.erb)
 			},
 		},
 		linterOptions: {
@@ -32,6 +33,7 @@ module.exports = [
 			...eqeqeqFix.configs.recommended.rules,
 			semi: "warn",
 			eqeqeq: "warn",
+			"no-undef": "error",
 			"react/prop-types": "off",
 			"react/no-unknown-property": ["error", { ignore: ["jsx"] }],
 		},

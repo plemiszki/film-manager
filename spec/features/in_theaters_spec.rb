@@ -159,10 +159,7 @@ describe 'in_theaters', type: :feature do
     it 'moves a film with the keyboard' do
       visit in_theaters_path(as: $admin_user)
       wait_for_spinner
-      handle = find('.in-theaters tr[data-test-film="Wilby Wonderful"] .handle')
-      handle.send_keys(:space)
-      handle.send_keys(:down)
-      handle.send_keys(:space)
+      keyboard_reorder(find('.in-theaters tr[data-test-film="Wilby Wonderful"] .handle'), :down)
       expect(page).to have_selector('.in-theaters tr[data-test-film]:nth-child(3)', text: 'Wilby Wonderful')
       wait_for_spinner
       expect(in_theaters_order).to eq ['Second Film', 'Wilby Wonderful', 'Third Film']

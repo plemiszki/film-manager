@@ -127,6 +127,30 @@ def click_nice_select_option(css_selector, option_text)
   find('li', text: option_text).click
 end
 
+# Moves a dnd-kit sortable item one place with the keyboard (Space, an arrow key,
+# Space). Keys that come too soon are lost: dnd-kit ignores arrow keys until it has
+# measured the list after the pick-up, and drops an item where it started if Space
+# comes before it has worked out where the item now is. So this waits for the
+# pick-up, and then for a neighbor to slide out of the way (which shows dnd-kit
+# knows the new spot), before pressing the next key.
+def keyboard_reorder(handle, direction)
+  handle.send_keys(:space)
+  expect(handle).to match_css('[aria-pressed="true"]')
+  handle.send_keys(direction)
+  page.document.synchronize do
+    moved = page.evaluate_script(<<~'JS')
+      (() => {
+        const handle = document.querySelector('[aria-pressed="true"]');
+        return [...document.querySelectorAll('[style*="translate3d"]')].some(
+          (el) => !el.contains(handle) && /translate3d\(0px, -?[1-9]/.test(el.style.transform)
+        );
+      })()
+    JS
+    raise Capybara::ExpectationNotMet, 'the other items did not move' unless moved
+  end
+  handle.send_keys(:space)
+end
+
 def save_and_wait
   wait_for_spinner
   save_button = find('a', text: /^Save$/)

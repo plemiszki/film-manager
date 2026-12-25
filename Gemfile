@@ -4,8 +4,6 @@ ruby '4.0.10'
 gem 'rails'
 gem 'pg'
 gem 'sass-rails'
-gem 'jquery-rails'
-gem 'jquery-ui-rails'
 gem 'jbuilder'
 gem 'vite_rails'
 
