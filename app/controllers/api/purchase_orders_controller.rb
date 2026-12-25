@@ -127,9 +127,10 @@ class Api::PurchaseOrdersController < AdminController
       end
       months[:total] = total
       @sales[dvd_customer.id] = months
-      @sales[:month_totals] = month_totals
-      @sales[:year_total] = month_totals.values.reduce(:+)
     end
+    # after the loop, so they're set (to zeros) even when there are no customers
+    @sales[:month_totals] = month_totals
+    @sales[:year_total] = month_totals.values.sum
 
     # titles report
     @titles_report_dvd_customers = DvdCustomer.where(include_in_title_report: true).order(:name)

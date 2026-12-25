@@ -56,4 +56,13 @@ describe 'settings_details', type: :feature do
     )
   end
 
+  it 'leaves the reminder senders blank when they are no longer bookers' do
+    User.find(@settings.box_office_reminders_user_id).update!(inactive: true)
+    visit setting_path(as: $admin_user)
+    wait_for_spinner
+    expect(find('textarea[data-field="bookingConfirmationText"]').value).to eq 'booking confirmation text'
+    expect(find('input[data-field="boxOfficeRemindersUserId"]').value).to eq('')
+    expect(find('input[data-field="paymentRemindersUserId"]').value).to eq('')
+  end
+
 end
