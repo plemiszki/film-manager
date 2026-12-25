@@ -9,3 +9,11 @@ end
 json.alternateLengths @alternate_lengths
 json.alternateAudios @alternate_audios
 json.alternateSubs @alternate_subs
+if @pagination
+  json.pagination do
+    json.page @pagination[:page]
+    json.pageCount @pagination[:page_count]
+    json.perPage @pagination[:per_page]
+    json.totalCount @pagination[:total_count]
+  end
+end

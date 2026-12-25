@@ -4,6 +4,7 @@
 // SCSS and the feature specs select on them.
 import React from "react";
 import {
+  DebouncedSearchIndex,
   FullIndex,
   SearchIndex,
   SimpleDetails,
@@ -22,7 +23,7 @@ import DvdReports from "./components/dvd-reports.jsx";
 import EmailsIndex from "./components/emails-index.jsx";
 import EpisodeDetails from "./components/episode-details.jsx";
 import FilmDetails from "./components/film-details.jsx";
-import FilmsIndex from "./components/films-index.jsx";
+import FilmsFilter from "./components/films-filter.jsx";
 import FilmRightsNew from "./components/film-rights-new.jsx";
 import GiftBoxDetails from "./components/giftbox-details.jsx";
 import ImportInventory from "./components/import-inventory.jsx";
@@ -71,12 +72,44 @@ const renderSearchIndex = (id, props = {}, args = {}) => {
   );
 };
 
+const renderFilmsIndex = (id, filmType, header) => {
+  mounts[id] = () => (
+    <DebouncedSearchIndex
+      entityName="film"
+      header={header}
+      data={{ filmType }}
+      includeNewButton={FM.user.hasAdminAccess}
+      includeExportButton={filmType !== "TV Series"}
+      addButtonText={`Add ${filmType === "Feature" ? "Film" : filmType}`}
+      modalDimensions={{ width: 1000 }}
+      modalRows={1}
+      columns={[
+        { name: "title" },
+        {
+          name: "endDate",
+          header: "Expiration Date",
+          date: true,
+          dateSortLast: [""],
+          redIf: (film) => new Date(film.endDate) < Date.now(),
+        },
+      ]}
+    >
+      <NewEntity
+        initialEntity={{ title: "", filmType, labelId: 1, year: "" }}
+        redirectAfterCreate={true}
+      />
+      {/* only feature films have the alternate-versions filter, as before */}
+      {filmType === "Feature" && <FilmsFilter />}
+    </DebouncedSearchIndex>
+  );
+};
+
 // Built fresh for each page, so values like FM.user and todayDMY() are current.
 const defineMounts = () => {
   mounts = {};
-  renderIf("films-index", FilmsIndex, { filmType: "Feature" });
-  renderIf("shorts-index", FilmsIndex, { filmType: "Short" });
-  renderIf("tv-series-index", FilmsIndex, { filmType: "TV Series" });
+  renderFilmsIndex("films-index", "Feature", "Feature Films");
+  renderFilmsIndex("shorts-index", "Short", "Short Films");
+  renderFilmsIndex("tv-series-index", "TV Series", "TV Series");
   renderIf("film-details", FilmDetails);
   renderIf("licensor-details", LicensorDetails);
   renderIf("calendar", Calendar);

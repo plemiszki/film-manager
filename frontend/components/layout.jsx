@@ -411,10 +411,32 @@ export default function Layout() {
           overflow-y: auto;
         }
         #admin-right-column-content {
-          padding: 20px 40px 40px;
+          padding: 12px 40px 40px;
         }
         #admin-right-column-content.compact {
           padding: 30px 20px;
+        }
+        /* Sections are spaced by a bottom margin on .handy-component (misc.scss). Not
+           after the page's last one, so the space below the page is just this
+           padding, the same as the sides. "Last" ignores the hidden upload forms some
+           pages end with, and the .handy-component can be the page's last element
+           (Renewals), inside it (most pages), or one div further in (Calendar,
+           Royalties, DVD Reports). Only the last .handy-component at that level, so
+           stacked ones keep their spacing. */
+        #admin-right-column-content
+          > :global(:not(.hidden):not(:has(~ :not(.hidden))).handy-component),
+        #admin-right-column-content
+          > :global(
+            :not(.hidden):not(:has(~ :not(.hidden)))
+              > .handy-component:not(:has(~ .handy-component))
+          ),
+        #admin-right-column-content
+          > :global(
+            :not(.hidden):not(:has(~ :not(.hidden)))
+              > div
+              > .handy-component:not(:has(~ .handy-component))
+          ) {
+          margin-bottom: 0;
         }
       `}</style>
     </div>

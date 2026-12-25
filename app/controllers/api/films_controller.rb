@@ -4,12 +4,33 @@ class Api::FilmsController < AdminController
 
   class UpdateError < RuntimeError; end
 
+  DEFAULT_PER_PAGE = 15
+  MAX_PER_PAGE = 100
+  # what the films index can sort by (order_by); anything else sorts by the first
+  SORTABLE_COLUMNS = %w[title end_date].freeze
+
+  # params:
+  #   film_type: a film type, or 'all'
+  #   search: matches anywhere in the title, ignoring case
+  #   alternate_lengths[], alternate_audios[], alternate_subs[]: only films with every
+  #     one of these alternate lengths, and audio tracks and subtitles (language names)
+  #   order_by: one of SORTABLE_COLUMNS (default title); order_dir: asc (default) or desc.
+  #     Titles sort ignoring case; films without an end date come last either way
+  #   page: pages the results (sorted by title), and adds `pagination` to the response;
+  #     without it, every matching film comes back (film details and Convert Digital
+  #     Sales use that)
+  #   per_page: films per page (default 15)
   def index
-    if params[:film_type] == 'all'
-      @films = Film.all.includes(:alternate_lengths, alternate_subs: [:language], alternate_audios: [:language])
-    else
-      @films = Film.where(film_type: params[:film_type]).includes(:alternate_lengths, alternate_subs: [:language], alternate_audios: [:language])
+    films = index_films
+    if params[:page]
+      per_page = (params[:per_page] || DEFAULT_PER_PAGE).to_i.clamp(1, MAX_PER_PAGE)
+      total_count = films.count
+      page_count = [(total_count / per_page.to_f).ceil, 1].max
+      page = params[:page].to_i.clamp(1, page_count)
+      films = films.offset((page - 1) * per_page).limit(per_page)
+      @pagination = { page: page, page_count: page_count, per_page: per_page, total_count: total_count }
     end
+    @films = films.includes(:alternate_lengths, alternate_subs: [:language], alternate_audios: [:language])
     @alternate_lengths = AlternateLength.all.pluck(:length).uniq
     @alternate_audios = AlternateAudio.all.includes(:language).map { |audio| audio.language.name }.uniq
     @alternate_subs = AlternateSub.all.includes(:language).map { |altsub| altsub.language.name }.uniq
@@ -157,9 +178,14 @@ class Api::FilmsController < AdminController
     render json: { job: job.render_json }
   end
 
+  # Exports the films in `film_ids`, the films matching `search_criteria` (Export
+  # Custom), or else the films the index would list for the same params (film_type,
+  # search, the alternates filter and the sort), on every page.
   def export
     if params[:film_ids]
       film_ids = params[:film_ids].to_a.map(&:to_i)
+    elsif params[:search_criteria].blank?
+      film_ids = index_films.pluck(:id)
     else
       search_criteria = params[:search_criteria]
       film_ids_result = []
@@ -251,6 +277,43 @@ class Api::FilmsController < AdminController
   end
 
   private
+
+  # the films matching the index's params, sorted, before paging
+  def index_films
+    films = params[:film_type] == 'all' ? Film.all : Film.where(film_type: params[:film_type])
+    if params[:search].present?
+      films = films.where('films.title ILIKE ?', "%#{Film.sanitize_sql_like(params[:search].strip)}%")
+    end
+    filter_by_alternates(films).order(index_order)
+  end
+
+  # the films index's filter: films with all of the given alternate lengths, audio
+  # tracks and subtitles
+  def filter_by_alternates(films)
+    lengths = Array(params[:alternate_lengths]).compact_blank.uniq
+    if lengths.any?
+      films = films.where(id: AlternateLength.where(length: lengths).group(:film_id)
+        .having('COUNT(DISTINCT alternate_lengths.length) = ?', lengths.size).select(:film_id))
+    end
+    { alternate_audios: AlternateAudio, alternate_subs: AlternateSub }.each do |param, model|
+      names = Array(params[param]).compact_blank.uniq
+      next if names.empty?
+      films = films.where(id: model.joins(:language).where(languages: { name: names }).group(:film_id)
+        .having('COUNT(DISTINCT languages.name) = ?', names.size).select(:film_id))
+    end
+    films
+  end
+
+  def index_order
+    column = SORTABLE_COLUMNS.include?(params[:order_by]) ? params[:order_by] : SORTABLE_COLUMNS.first
+    direction = params[:order_dir] == 'desc' ? 'DESC' : 'ASC'
+    title = 'LOWER(films.title)'
+    order = case column
+    when 'title' then "#{title} #{direction}"
+    when 'end_date' then "films.end_date #{direction} NULLS LAST, #{title} ASC"
+    end
+    Arel.sql("#{order}, films.id ASC")
+  end
 
   def filter_by_dates(film_rights, search_criteria, right_id)
     result = film_rights.where('(start_date <= ? OR start_date IS NULL) AND (end_date_calc >= ? OR end_date_calc IS NULL)', search_criteria[:start_date], search_criteria[:end_date])

@@ -107,6 +107,12 @@ def click_btn(text, type = :link)
   end
 end
 
+# Clicks an icon button (e.g. a DebouncedSearchIndex's add or export icon) by its
+# aria-label, once it's enabled.
+def click_icon_btn(label)
+  find(%(button[aria-label="#{label}"]:not([disabled]))).click
+end
+
 def click_table_button(text)
   find("table div.custom-button", text: text).click
 end

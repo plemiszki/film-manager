@@ -14,7 +14,18 @@ const handyComponentsSource =
   path.join(fs.realpathSync(handyComponentsLink), 'src')
 
 // film-manager supplies these itself, for a single copy of each
-const DEDUPE = ['react', 'react-dom', 'react-modal', 'styled-jsx', 'lodash']
+const DEDUPE = [
+  'react',
+  'react-dom',
+  'react-modal',
+  'styled-jsx',
+  'lodash',
+  // peers of handy-components: one copy of MUI and its styling engine
+  '@mui/material',
+  '@mui/icons-material',
+  '@emotion/react',
+  '@emotion/styled',
+]
 
 // the linked checkout's own dependencies
 const handyComponentsDeps = handyComponentsSource
