@@ -1,8 +1,9 @@
 import React from "react";
 
-// A hidden file-upload form. Components open its file picker and submit it with
-// jQuery, e.g. $("#upload-form-sage #user_file").click(). The browser posts it
-// and the server redirects back. Field names match what form_for produced.
+// A hidden file-upload form. Components find its fields by id to open the file
+// picker and submit it, e.g. querySelector("#upload-form-sage #user_file").click().
+// The browser posts it and the server redirects back. Field names match what
+// form_for produced.
 export default function UploadForm({ id, action, submitId, children }) {
   const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
   return (

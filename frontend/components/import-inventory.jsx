@@ -1,6 +1,10 @@
 import React from "react";
 import { Common, sendRequest } from "handy-components";
 
+// a field of the hidden upload form (UploadForm), which isn't rendered in test
+const uploadField = (id) =>
+  document.querySelector(`#upload-form-inventory #${id}`);
+
 export default class ImportInventory extends React.Component {
   constructor(props) {
     super(props);
@@ -13,7 +17,7 @@ export default class ImportInventory extends React.Component {
   }
 
   componentDidMount() {
-    $("#upload-form-inventory #user_file").on("change", this.pickFile);
+    uploadField("user_file")?.addEventListener("change", this.pickFile);
     sendRequest("/api/purchase_orders/check_jobs").then((response) => {
       let { needToUpdate, job } = response;
       this.setState({
@@ -29,11 +33,11 @@ export default class ImportInventory extends React.Component {
   }
 
   clickUpdateStock() {
-    $("#upload-form-inventory #user_file").click();
+    uploadField("user_file")?.click();
   }
 
   pickFile() {
-    $("#upload-form-inventory #submit-button-inventory").click();
+    uploadField("submit-button-inventory")?.click();
   }
 
   render() {

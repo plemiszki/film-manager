@@ -68,7 +68,7 @@ describe 'navigation', type: :feature do
   it 'logs out from the icon in the user box' do
     visit films_path(as: $admin_user)
     wait_for_spinner
-    find('#admin-sidebar-user a[title="Log out"]').click
+    find('#admin-sidebar-user button[title="Log out"]').click
     expect(page).to have_current_path('/sign_in')
     visit films_path
     expect(page).to have_content 'Please sign in to continue.'

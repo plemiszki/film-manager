@@ -158,6 +158,7 @@ export default function Layout() {
   }, [pathname]);
 
   const currentUser = document.querySelector("meta.current-user").dataset;
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
   const hasAutoRenewApproval = currentUser.hasAutoRenewApproval === "true";
 
   // for the icon next to "Renewals"; the Renewals page updates it after renewing
@@ -237,16 +238,18 @@ export default function Layout() {
             <span className="user-name" title={currentUser.name}>
               {currentUser.name}
             </span>
-            {/* jquery_ujs turns this into a DELETE request */}
-            <a
-              className="log-out"
-              rel="nofollow"
-              data-method="delete"
-              href="/sign_out"
-              title="Log out"
-            >
-              <LogoutIcon sx={{ fontSize: 18, display: "block" }} />
-            </a>
+            {/* a form, so it can send DELETE (via Rails' _method) with the CSRF token */}
+            <form className="log-out" method="post" action="/sign_out">
+              <input type="hidden" name="_method" value="delete" />
+              <input
+                type="hidden"
+                name="authenticity_token"
+                value={csrfToken}
+              />
+              <button type="submit" title="Log out" aria-label="Log out">
+                <LogoutIcon sx={{ fontSize: 18, display: "block" }} />
+              </button>
+            </form>
           </div>
         </div>
         <div id="admin-right-column" className="col-xs-10" ref={mainColumn}>
@@ -387,6 +390,14 @@ export default function Layout() {
         }
         .log-out {
           flex-shrink: 0;
+          margin: 0;
+        }
+        .log-out button {
+          display: block;
+          padding: 0;
+          border: none;
+          background: none;
+          cursor: pointer;
           color: rgba(
             0,
             0,

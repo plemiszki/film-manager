@@ -87,6 +87,9 @@ const properStatementQuarter = (date) => {
   };
 };
 
+// a field of the hidden Sage upload form (UploadForm, rendered by the page)
+const uploadField = (id) => document.querySelector(`#upload-form-sage #${id}`);
+
 export default class ReportsIndex extends React.Component {
   constructor(props) {
     super(props);
@@ -118,7 +121,10 @@ export default class ReportsIndex extends React.Component {
         this.setState({ daysDue: e.target.value });
       },
     });
-    $("#upload-form-sage #user_file").on("change", this.pickFile.bind(this));
+    uploadField("user_file").addEventListener(
+      "change",
+      this.pickFile.bind(this),
+    );
     this.fetchReports();
     // job_id in the URL, or a Sage import that just redirected back here
     const jobId = FM.params.job_id || FM.takeFlash("sage_import_id") || null;
@@ -192,20 +198,21 @@ export default class ReportsIndex extends React.Component {
   }
 
   clickImportRevenue() {
-    $("#upload-form-sage #quarter").val(this.state.quarter);
-    $("#upload-form-sage #year").val(this.state.year);
-    $("#upload-form-sage #label").val("revenue");
-    if (FM.env !== "test") {
-      $("#upload-form-sage #user_file").click();
-    }
+    this.openSageFilePicker("revenue");
   }
 
   clickImportExpenses() {
-    $("#upload-form-sage #quarter").val(this.state.quarter);
-    $("#upload-form-sage #year").val(this.state.year);
-    $("#upload-form-sage #label").val("expenses");
+    this.openSageFilePicker("expenses");
+  }
+
+  // fill in the hidden upload form, then let the user pick the file; picking it
+  // submits the form (pickFile)
+  openSageFilePicker(label) {
+    uploadField("quarter").value = this.state.quarter;
+    uploadField("year").value = this.state.year;
+    uploadField("label").value = label;
     if (FM.env !== "test") {
-      $("#upload-form-sage #user_file").click();
+      uploadField("user_file").click();
     }
   }
 
@@ -216,7 +223,7 @@ export default class ReportsIndex extends React.Component {
         spinner: true,
       },
       () => {
-        $("#upload-form-sage #submit-button-sage").click();
+        uploadField("submit-button-sage").click();
       },
     );
   }
