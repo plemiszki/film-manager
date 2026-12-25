@@ -13,6 +13,17 @@ const handyComponentsSource =
   fs.lstatSync(handyComponentsLink, { throwIfNoEntry: false })?.isSymbolicLink() &&
   path.join(fs.realpathSync(handyComponentsLink), 'src')
 
+// film-manager supplies these itself, for a single copy of each
+const DEDUPE = ['react', 'react-dom', 'react-modal', 'styled-jsx', 'lodash']
+
+// the linked checkout's own dependencies
+const handyComponentsDeps = handyComponentsSource
+  ? Object.keys(
+      JSON.parse(fs.readFileSync(path.join(handyComponentsSource, '../package.json'), 'utf8'))
+        .dependencies ?? {},
+    ).filter((dep) => !DEDUPE.includes(dep))
+  : []
+
 export default defineConfig({
   plugins: [
     RubyPlugin(),
@@ -32,7 +43,13 @@ export default defineConfig({
     // Use film-manager's copies even when handy-components is `npm link`ed, so there is
     // one React and one react-modal (setAppElement is called on ours). Not change-case:
     // handy-components needs v4, film-manager uses v5.
-    dedupe: ['react', 'react-dom', 'react-modal', 'styled-jsx', 'lodash'],
+    dedupe: DEDUPE,
+  },
+  optimizeDeps: {
+    // Pre-bundle the linked source's own dependencies at startup. Found later, at
+    // runtime, Vite re-optimizes mid-session and can get stuck serving outdated
+    // versions (504 "Outdated Optimize Dep").
+    include: handyComponentsDeps.map((dep) => `handy-components > ${dep}`),
   },
   server: {
     fs: {
