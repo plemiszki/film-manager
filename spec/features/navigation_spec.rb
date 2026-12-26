@@ -33,7 +33,7 @@ describe 'navigation', type: :feature do
     wait_for_spinner
     within('#admin-sidebar') { click_link 'Bookers' }
     expect(page).to have_selector('#bookers-index')
-    expect(page.evaluate_script(padding)).to eq '20px 40px 40px'
+    expect(page.evaluate_script(padding)).to eq '12px 40px 40px'
     wait_for_spinner
   end
 
